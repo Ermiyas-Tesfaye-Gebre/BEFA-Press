@@ -1,0 +1,147 @@
+{
+  "nav": {
+    "home": "ዋና ገጽ",
+    "news": "ዜና",
+    "opinions": "ነፃ አስተያየት",
+    "categories": "ምድቦች",
+    "more": "ተጨማሪ",
+    "breaking_news": "ሰበር ዜና",
+    "admin": "አስተዳደር",
+    "login": "ግባ",
+    "register": "ተመዝገብ",
+    "profile": "የግል ገጽ",
+    "logout": "ውጣ",
+    "dashboard": "ዳሽቦርድ",
+    "edition": "የኢትዮጵያ እትም"
+  },
+  "footer": {
+    "description": "ሰበር የኢትዮጵያ እውነታዎች እና ጽሑፎች። ለኢትዮጵያ ዜና፣ ፖለቲካ፣ ኢኮኖሚ እና የባለሙያ አስተያየቶች ታማኝ ምንጭዎ።",
+    "newsletter": {
+      "title": "ለጋዜጣችን ይመዝገቡ",
+      "subtitle": "አዳዲስ ዜናዎችን በቀጥታ በኢሜይልዎ ያግኙ።",
+      "placeholder": "ኢሜይል አድራሻ ያስገቡ",
+      "button": "ተመዝገብ"
+    },
+    "sections": "ክፍሎች",
+    "company": "ስለ እኛ",
+    "legal": "ሕጋዊ",
+    "contact": "ያግኙን",
+    "rights": "መብቱ በሕግ የተጠበቀ ነው።",
+    "company_links": {
+      "about": "ስለ እኛ",
+      "contact": "ያግኙን",
+      "careers": "ክፍት የስራ ቦታዎች",
+      "advertise": "ማስታወቂያ"
+    },
+    "legal_links": {
+      "privacy": "የግላዊነት ፖሊሲ",
+      "terms": "የአገልግሎት ውሎች",
+      "cookies": "የኩኪ ፖሊሲ",
+      "accessibility": "ተደራሽነት"
+    },
+    "nav": {
+      "privacy": "ግላዊነት",
+      "terms": "ውሎች",
+      "cookies": "ኩኪዎች"
+    }
+  },
+  "home": {
+    "hero": {
+      "readMore": "ሙሉ ታሪኩን አንብብ",
+      "trending": "በጣም የተነበቡ",
+      "latest": "አዳዲስ ዜናዎች"
+    },
+    "sidebar": {
+      "browse": "በርዕስ ያስሱ",
+      "stayInformed": "መረጃ ያግኙ",
+      "newsletterDesc": "አዳዲስ የኢትዮጵያ ዜናዎችን በቀጥታ በኢሜይልዎ ያግኙ።"
+    },
+    "sections": {
+      "politics": "ፖለቲካ",
+      "economy": "ኢኮኖሚ",
+      "sports": "ስፖርት",
+      "technology": "ቴክኖሎጂ",
+      "culture": "ባህል"
+    }
+  },
+  "categories": {
+    "politics": "ፖለቲካ",
+    "economy": "ኢኮኖሚ",
+    "sports": "ስፖርት",
+    "technology": "ቴክኖሎጂ",
+    "innovation": "ፈጠራ",
+    "technology_innovation": "ቴክኖሎጂ እና ፈጠራ",
+    "technology-innovation": "ቴክኖሎጂ እና ፈጠራ",
+    "education": "ትምህርት",
+    "international": "ዓለም አቀፍ",
+    "opinion": "አስተያየት",
+    "opinions": "አስተያየቶች",
+    "breaking": "ሰበር",
+    "breaking_news": "ሰበር ዜና",
+    "breaking-news": "ሰበር ዜና",
+    "culture": "ባህል",
+    "health": "ጤና",
+    "entertainment": "መዝናኛ",
+    "health_public_welfare": "ጤና እና የህዝብ ደህንነት",
+    "health-public-welfare": "ጤና እና የህዝብ ደህንነት",
+    "society_social_affairs": "ማህበራዊ ጉዳዮች",
+    "society-social-affairs": "ማህበራዊ ጉዳዮች",
+    "business_investment": "ንግድ እና ኢንቨስትመንት",
+    "business-investment": "ንግድ እና ኢንቨስትመንት"
+  },
+  "category_descriptions": {
+    "sports": "ሀገር አቀፍ እና ዓለም አቀፍ የስፖርት ውድድሮች፣ እግር ኳስ፣ አትሌቲክስ፣ ኦሎምፒክ እና ሌሎች የስፖርት እንቅስቃሴዎችን ይሸፍናል።",
+    "education": "በትምህርት ቤቶች፣ ዩኒቨርሲቲዎች፣ ሀገር አቀፍ ፈተናዎች፣ የትምህርት ፖሊሲ እና ሥርዓተ ትምህርት ላይ ያተኮሩ ዘገባዎች።",
+    "breaking-news": "አስቸኳይ እና ወቅታዊ ሁነቶችን፣ የፖለቲካ ቀውሶችን፣ እና ድንገተኛ አደጋዎችን በፍጥነት ያቀርባል።",
+    "politics": "የሀገር ውስጥ እና ዓለም አቀፍ የፖለቲካ ጉዳዮች፣ ፖሊሲዎች እና የመንግስት ውሳኔዎች ትንታኔ።",
+    "economy": "የኢኮኖሚ እድገት፣ ንግድ፣ ገበያ እና የገንዘብ ፖሊሲ ነክ መረጃዎች።",
+    "technology": "አዳዲስ የቴክኖሎጂ ፈጠራዎች፣ ሳይንስ እና ዲጂታል ዓለም ዜናዎች።",
+    "health": "የጤና ምክሮች፣ የህክምና ዜናዎች እና የህብረተሰብ ጤና መረጃዎች።",
+    "entertainment": "ሙዚቃ፣ ፊልም፣ ስነ-ጥበብ እና የመዝናኛ ዓለም ወሬዎች።",
+    "health-public-welfare": "የህዝብ ጤና ጉዳዮች፣ የበሽታ መከላከል፣ የጤና አጠባበቅ አገልግሎቶች፣ እና ማህበራዊ ጥበቃ ፕሮግራሞች ላይ ያተኩራል።",
+    "society-social-affairs": "ማህበራዊ ለውጦች፣ የህዝብ ግንኙነት፣ የሰብአዊ መብቶች እና የማህበረሰብ ልማት ጉዳዮች።",
+    "technology-innovation": "ዘመናዊ የቴክኖሎጂ ግኝቶች፣ የዲጂታል ለውጥ፣ እና የፈጠራ ስራዎች ዜና።",
+    "business-investment": "የንግድ እድሎች፣ የገበያ ሁኔታዎች፣ እና የኢንቨስትመንት ዘርፍ መረጃዎች።"
+  },
+  "opinions": {
+    "pageTitle": "ነፃ አስተያየት",
+    "pageSubtitle": "ትንታኔ እና ትችት",
+    "pageDescription": "ከኢትዮጵያ መሪ ምሁራን፣ ተመራማሪዎች እና የሃሳብ መሪዎች የሚቀርቡ ጥልቅ ትንታኔዎች እና አስተያየቶች።",
+    "editorsPicks": "የአዘጋጁ ምርጫ",
+    "allOpinions": "ሁሉም አስተያየቶች",
+    "aboutTitle": "ስለ አስተያየት ክፍሉ",
+    "aboutDescription": "ይህ ክፍል ከተረጋገጡ ምሁራን እና ባለሙያዎች የሚቀርቡ ትንታኔዎችን የያዘ ነው። የቀረቡት ሃሳቦች የጸሐፊዎቹን አመለካከት ብቻ ያንፀባርቃሉ።",
+    "contribute": "መሳተፍ ይፈልጋሉ?",
+    "apply": "እንደ ምሁር ይመዝገቡ →"
+  },
+  "news": {
+    "readTime": "ደቂቃ ንባብ",
+    "share": "አጋራ",
+    "related": "ተያያዥ ዜናዎች",
+    "author": "በ",
+    "comments": "አስተያየቶች"
+  },
+  "auth": {
+    "loginTitle": "ይግቡ",
+    "loginSubtitle": "እንኳን ደህና መጡ! እባክዎ ዝርዝርዎትን ያስገቡ።",
+    "email": "ኢሜይል",
+    "password": "የይለፍ ቃል",
+    "forgotPassword": "የይለፍ ቃል ረሱ?",
+    "noAccount": "መለያ የለዎትም?",
+    "registerTitle": "መለያ ይፍጠሩ",
+    "registerSubtitle": "በ BEFA Press መለያ በመክፈት አስተያየት ይስጡ እና ይሳተፉ።",
+    "fullName": "ሙሉ ስም",
+    "phone": "ስልክ ቁጥር",
+    "haveAccount": "መለያ አለዎት?"
+  },
+  "common": {
+    "loading": "በመጫን ላይ...",
+    "error": "ስህተት ተፈጥሯል",
+    "success": "ተሳክቷል",
+    "save": "አስቀምጥ",
+    "cancel": "ይቅር",
+    "delete": "ሰርዝ",
+    "edit": "አስተካክል",
+    "view": "ተመልከት"
+  }
+}

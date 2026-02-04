@@ -1,0 +1,143 @@
+{
+  "nav": {
+    "home": "Home",
+    "news": "News",
+    "opinions": "Opinions",
+    "categories": "Categories",
+    "more": "More",
+    "breaking_news": "Breaking News",
+    "admin": "Admin",
+    "login": "Sign In",
+    "register": "Register",
+    "profile": "My Profile",
+    "logout": "Logout",
+    "dashboard": "Dashboard",
+    "edition": "Ethiopian Edition"
+  },
+  "footer": {
+    "description": "Breaking Ethiopian Facts & Articles. Your trusted source for Ethiopian news, politics, economy, and expert opinions.",
+    "newsletter": {
+      "title": "Subscribe to our Newsletter",
+      "subtitle": "Get the latest news directly in your inbox.",
+      "placeholder": "Enter your email address",
+      "button": "Subscribe"
+    },
+    "sections": "Sections",
+    "company": "Company",
+    "legal": "Legal",
+    "contact": "Contact",
+    "rights": "All rights reserved.",
+    "company_links": {
+      "about": "About Us",
+      "contact": "Contact",
+      "careers": "Careers",
+      "advertise": "Advertise"
+    },
+    "legal_links": {
+      "privacy": "Privacy Policy",
+      "terms": "Terms of Service",
+      "cookies": "Cookie Policy",
+      "accessibility": "Accessibility"
+    },
+    "nav": {
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "cookies": "Cookies"
+    }
+  },
+  "home": {
+    "hero": {
+      "readMore": "Read Full Story",
+      "trending": "Trending Now",
+      "latest": "Latest News"
+    },
+    "sidebar": {
+      "browse": "Browse by Topic",
+      "stayInformed": "Stay Informed",
+      "newsletterDesc": "Get the latest Ethiopian news delivered to your inbox."
+    },
+    "sections": {
+      "politics": "Politics",
+      "economy": "Economy",
+      "sports": "Sports",
+      "technology": "Technology",
+      "culture": "Culture"
+    }
+  },
+  "categories": {
+    "politics": "Politics",
+    "economy": "Economy",
+    "sports": "Sports",
+    "technology": "Technology",
+    "innovation": "Innovation",
+    "technology_innovation": "Tech & Innovation",
+    "technology-innovation": "Tech & Innovation",
+    "education": "Education",
+    "international": "International",
+    "opinion": "Opinion",
+    "opinions": "Opinions",
+    "breaking": "Breaking",
+    "breaking_news": "Breaking News",
+    "breaking-news": "Breaking News",
+    "culture": "Culture",
+    "health": "Health",
+    "entertainment": "Entertainment",
+    "health_public_welfare": "Health & Public Welfare",
+    "health-public-welfare": "Health & Public Welfare",
+    "society_social_affairs": "Society & Social Affairs",
+    "society-social-affairs": "Society & Social Affairs",
+    "business_investment": "Business & Investment",
+    "business-investment": "Business & Investment"
+  },
+  "category_descriptions": {
+    "sports": "Covers local and international sports involving Ethiopian athletes, football leagues, athletics, Olympic participation, and sports development programs.",
+    "education": "Reports on schools, universities, national exams, education policy, curriculum reforms, academic research, and challenges facing the education sector.",
+    "breaking-news": "Covers urgent events as they happen, often before full analysis or details are available.",
+    "politics": "News and analysis on domestic and international political affairs, policies, and government decisions.",
+    "economy": "Updates on economic growth, trade, market trends, and financial policies.",
+    "technology": "Latest in technology innovations, science, and the digital world.",
+    "health": "Health tips, medical news, and public health updates.",
+    "entertainment": "News on music, film, arts, and the entertainment industry."
+  },
+  "opinions": {
+    "pageTitle": "Opinion",
+    "pageSubtitle": "Analysis & Commentary",
+    "pageDescription": "Expert analysis, thought-provoking commentary, and perspectives from Ethiopia's leading intellectuals, academics, and thought leaders.",
+    "editorsPicks": "Editor's Picks",
+    "allOpinions": "All Opinions",
+    "aboutTitle": "About Opinion Section",
+    "aboutDescription": "The Opinion section features analysis and commentary from verified intellectuals, academics, and industry experts. Views expressed are the authors' own.",
+    "contribute": "Want to contribute?",
+    "apply": "Apply as an Intellectual"
+  },
+  "news": {
+    "readTime": "min read",
+    "share": "Share",
+    "related": "Related Articles",
+    "author": "By",
+    "comments": "Comments"
+  },
+  "auth": {
+    "loginTitle": "Sign In",
+    "loginSubtitle": "Welcome back! Please enter your details.",
+    "email": "Email",
+    "password": "Password",
+    "forgotPassword": "Forgot Password?",
+    "noAccount": "Don't have an account?",
+    "registerTitle": "Create Account",
+    "registerSubtitle": "Join BEFA Press to comment and contribute.",
+    "fullName": "Full Name",
+    "phone": "Phone Number",
+    "haveAccount": "Already have an account?"
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "success": "Success",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "view": "View"
+  }
+}

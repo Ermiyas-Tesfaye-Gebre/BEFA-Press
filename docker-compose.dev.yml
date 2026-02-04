@@ -1,0 +1,82 @@
+services:
+  # MySQL Database (Shared with Prod)
+  mysqldb:
+    image: mysql:8.0
+    container_name: befa-press-db-dev
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: befa_press
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    networks:
+      - befa-net-dev
+
+  # Backend (Dev Mode - Hot Reload requires compile)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: befa-press-backend-dev
+    depends_on:
+      - mysqldb
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysqldb:3306/befa_press?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=UTF-8
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      SERVER_PORT: 9090
+      FILE_UPLOAD_DIR: /app/uploads
+      APP_UPLOAD_PATH: /app/uploads
+      APP_CORS_ALLOWED_ORIGINS: "*"
+    ports:
+      - "9090:9090"
+      - "5005:5005" # Debug port
+    volumes:
+      # Mount source code
+      - ./backend/src:/app/src
+      - ./backend/pom.xml:/app/pom.xml
+      - uploads_data:/app/uploads
+      # Cache maven repo
+      - maven_repo:/root/.m2
+    networks:
+      - befa-net-dev
+
+  # Frontend (Dev Mode - Instant Hot Reload)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: befa-press-frontend-dev
+    depends_on:
+      - backend
+    environment:
+      # Proxy target for Vite
+      VITE_PROXY_TARGET: http://backend:9090
+      # HMR Port (matched with host port mapping)
+      VITE_HMR_PORT: 3000
+    ports:
+      - "3000:5173" # Map host 3000 to container 5173
+    volumes:
+      # Mount source code for live updates
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - ./frontend/index.html:/app/index.html
+      - ./frontend/vite.config.js:/app/vite.config.js
+      - ./frontend/tailwind.config.js:/app/tailwind.config.js
+      - ./frontend/postcss.config.js:/app/postcss.config.js
+      # Exclude node_modules to use container's installed modules
+      - /app/node_modules
+    networks:
+      - befa-net-dev
+
+volumes:
+  mysql_data:
+  uploads_data:
+  maven_repo:
+
+networks:
+  befa-net-dev:
+    driver: bridge

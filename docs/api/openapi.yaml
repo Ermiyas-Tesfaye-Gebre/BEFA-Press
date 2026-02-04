@@ -1,0 +1,1621 @@
+openapi: 3.0.3
+info:
+  title: BEFA Press API
+  description: |
+    REST API documentation for BEFA Press - Breaking Ethiopian Facts & Articles.
+
+    A professional Ethiopian digital news and intellectual opinion platform.
+  version: 1.0.0
+  contact:
+    name: BEFA Press Support
+    email: api@befapress.com
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Development Server
+  - url: https://api.befapress.com/api/v1
+    description: Production Server
+
+tags:
+  - name: Authentication
+    description: User authentication and OTP verification
+  - name: News
+    description: Public news endpoints
+  - name: Opinions
+    description: Opinion articles management
+  - name: Comments
+    description: Comments and discussions
+  - name: Categories
+    description: News categories
+  - name: Advertisements
+    description: Advertisement management
+  - name: Export
+    description: Content export (PDF, Word)
+  - name: Admin
+    description: Administrative endpoints
+
+security:
+  - bearerAuth: []
+
+paths:
+  # ==========================================
+  # AUTHENTICATION ENDPOINTS
+  # ==========================================
+  /auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register new intellectual user
+      description: Register a new user as an intellectual/opinion writer
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Registration successful, OTP sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: Invalid request data
+        "409":
+          description: Email already exists
+
+  /auth/verify-otp:
+    post:
+      tags:
+        - Authentication
+      summary: Verify OTP code
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpVerifyRequest"
+      responses:
+        "200":
+          description: OTP verified successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Invalid or expired OTP
+
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: User login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  /auth/refresh:
+    post:
+      tags:
+        - Authentication
+      summary: Refresh access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        "200":
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/forgot-password:
+    post:
+      tags:
+        - Authentication
+      summary: Request password reset OTP
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        "200":
+          description: Reset OTP sent
+
+  /auth/reset-password:
+    post:
+      tags:
+        - Authentication
+      summary: Reset password with OTP
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequest"
+      responses:
+        "200":
+          description: Password reset successful
+
+  # ==========================================
+  # NEWS ENDPOINTS
+  # ==========================================
+  /news:
+    get:
+      tags:
+        - News
+      summary: Get all published news
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/SizeParam"
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [latest, views, trending]
+      responses:
+        "200":
+          description: List of news articles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewsPageResponse"
+
+  /news/{id}:
+    get:
+      tags:
+        - News
+      summary: Get news by ID
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: News article details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewsDetailResponse"
+        "404":
+          description: News not found
+
+  /news/slug/{slug}:
+    get:
+      tags:
+        - News
+      summary: Get news by slug (SEO-friendly)
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: News article details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewsDetailResponse"
+
+  /news/{id}/related:
+    get:
+      tags:
+        - News
+      summary: Get related news articles
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 5
+      responses:
+        "200":
+          description: Related news articles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NewsCardResponse"
+
+  /news/breaking:
+    get:
+      tags:
+        - News
+      summary: Get breaking news
+      security: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 5
+      responses:
+        "200":
+          description: Breaking news list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NewsCardResponse"
+
+  /news/trending:
+    get:
+      tags:
+        - News
+      summary: Get trending news
+      security: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Trending news list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NewsCardResponse"
+
+  /news/featured:
+    get:
+      tags:
+        - News
+      summary: Get featured news
+      security: []
+      responses:
+        "200":
+          description: Featured news list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NewsCardResponse"
+
+  /news/{id}/view:
+    post:
+      tags:
+        - News
+      summary: Increment view count
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: View recorded
+
+  # ==========================================
+  # OPINION ENDPOINTS
+  # ==========================================
+  /opinions:
+    get:
+      tags:
+        - Opinions
+      summary: Get all published opinions
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/SizeParam"
+        - name: author
+          in: query
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: List of opinions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpinionPageResponse"
+
+    post:
+      tags:
+        - Opinions
+      summary: Submit new opinion
+      description: Requires INTELLECTUAL role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpinionRequest"
+      responses:
+        "201":
+          description: Opinion submitted for review
+        "403":
+          description: User not authorized
+
+  /opinions/{id}:
+    get:
+      tags:
+        - Opinions
+      summary: Get opinion by ID
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Opinion details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpinionDetailResponse"
+
+    put:
+      tags:
+        - Opinions
+      summary: Update opinion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpinionRequest"
+      responses:
+        "200":
+          description: Opinion updated
+
+  # ==========================================
+  # COMMENT ENDPOINTS
+  # ==========================================
+  /comments/news/{newsId}:
+    get:
+      tags:
+        - Comments
+      summary: Get comments for news article
+      security: []
+      parameters:
+        - name: newsId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/SizeParam"
+      responses:
+        "200":
+          description: List of comments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommentPageResponse"
+
+    post:
+      tags:
+        - Comments
+      summary: Post comment on news
+      security: []
+      parameters:
+        - name: newsId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentRequest"
+      responses:
+        "201":
+          description: Comment submitted
+        "400":
+          description: Profanity detected or invalid data
+
+  /comments/opinion/{opinionId}:
+    get:
+      tags:
+        - Comments
+      summary: Get comments for opinion
+      security: []
+      parameters:
+        - name: opinionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: List of opinion comments
+
+    post:
+      tags:
+        - Comments
+      summary: Post comment on opinion
+      parameters:
+        - name: opinionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentRequest"
+      responses:
+        "201":
+          description: Comment posted
+
+  /comments/{id}/reply:
+    post:
+      tags:
+        - Comments
+      summary: Reply to a comment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentRequest"
+      responses:
+        "201":
+          description: Reply posted
+
+  /comments/{id}/report:
+    post:
+      tags:
+        - Comments
+      summary: Report abusive comment
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportRequest"
+      responses:
+        "200":
+          description: Report submitted
+
+  # ==========================================
+  # CATEGORY ENDPOINTS
+  # ==========================================
+  /categories:
+    get:
+      tags:
+        - Categories
+      summary: Get all active categories
+      security: []
+      responses:
+        "200":
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryResponse"
+
+  /categories/{slug}/news:
+    get:
+      tags:
+        - Categories
+      summary: Get news by category
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/SizeParam"
+      responses:
+        "200":
+          description: News in category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewsPageResponse"
+
+  # ==========================================
+  # ADVERTISEMENT ENDPOINTS
+  # ==========================================
+  /ads:
+    get:
+      tags:
+        - Advertisements
+      summary: Get active advertisements
+      security: []
+      parameters:
+        - name: position
+          in: query
+          schema:
+            type: string
+            enum: [HEADER, SIDEBAR_TOP, SIDEBAR_BOTTOM, FOOTER, IN_ARTICLE]
+      responses:
+        "200":
+          description: Active ads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdResponse"
+
+  /ads/{id}/impression:
+    post:
+      tags:
+        - Advertisements
+      summary: Record ad impression
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Impression recorded
+
+  /ads/{id}/click:
+    post:
+      tags:
+        - Advertisements
+      summary: Record ad click
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Click recorded
+
+  # ==========================================
+  # EXPORT ENDPOINTS
+  # ==========================================
+  /export/news/{id}/pdf:
+    get:
+      tags:
+        - Export
+      summary: Export news as PDF
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: PDF file
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+
+  /export/news/{id}/word:
+    get:
+      tags:
+        - Export
+      summary: Export news as Word document
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Word document
+          content:
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema:
+                type: string
+                format: binary
+
+  /share:
+    post:
+      tags:
+        - Export
+      summary: Record share action
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShareRequest"
+      responses:
+        "200":
+          description: Share recorded
+
+  # ==========================================
+  # NEWSLETTER ENDPOINTS
+  # ==========================================
+  /newsletter/subscribe:
+    post:
+      tags:
+        - News
+      summary: Subscribe to newsletter
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                name:
+                  type: string
+      responses:
+        "200":
+          description: Subscribed successfully
+
+  # ==========================================
+  # ADMIN ENDPOINTS
+  # ==========================================
+  /admin/dashboard:
+    get:
+      tags:
+        - Admin
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /admin/news:
+    get:
+      tags:
+        - Admin
+      summary: Get all news (including drafts)
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/SizeParam"
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [DRAFT, PENDING, PUBLISHED, REJECTED]
+      responses:
+        "200":
+          description: List of all news
+
+    post:
+      tags:
+        - Admin
+      summary: Create news article
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewsRequest"
+      responses:
+        "201":
+          description: News created
+
+  /admin/news/{id}:
+    put:
+      tags:
+        - Admin
+      summary: Update news article
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewsRequest"
+      responses:
+        "200":
+          description: News updated
+
+    delete:
+      tags:
+        - Admin
+      summary: Delete news article
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "204":
+          description: News deleted
+
+  /admin/news/{id}/approve:
+    put:
+      tags:
+        - Admin
+      summary: Approve pending news
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: News approved
+
+  /admin/news/{id}/reject:
+    put:
+      tags:
+        - Admin
+      summary: Reject pending news
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+      responses:
+        "200":
+          description: News rejected
+
+  /admin/opinions:
+    get:
+      tags:
+        - Admin
+      summary: Get all opinions
+      responses:
+        "200":
+          description: List of opinions
+
+  /admin/opinions/{id}/approve:
+    put:
+      tags:
+        - Admin
+      summary: Approve opinion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Opinion approved
+
+  /admin/comments:
+    get:
+      tags:
+        - Admin
+      summary: Get comments for moderation
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING, FLAGGED]
+      responses:
+        "200":
+          description: Comments list
+
+  /admin/comments/{id}/status:
+    put:
+      tags:
+        - Admin
+      summary: Update comment status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [APPROVED, REJECTED, DELETED]
+      responses:
+        "200":
+          description: Status updated
+
+  /admin/users:
+    get:
+      tags:
+        - Admin
+      summary: Get all users
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - name: role
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Users list
+
+  /admin/users/{id}/status:
+    put:
+      tags:
+        - Admin
+      summary: Update user status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [ACTIVE, SUSPENDED, INACTIVE]
+      responses:
+        "200":
+          description: Status updated
+
+  /admin/categories:
+    post:
+      tags:
+        - Admin
+      summary: Create category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryRequest"
+      responses:
+        "201":
+          description: Category created
+
+  /admin/categories/{id}:
+    put:
+      tags:
+        - Admin
+      summary: Update category
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryRequest"
+      responses:
+        "200":
+          description: Category updated
+
+  /admin/ads:
+    get:
+      tags:
+        - Admin
+      summary: Get all advertisements
+      responses:
+        "200":
+          description: Ads list
+
+    post:
+      tags:
+        - Admin
+      summary: Create advertisement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdRequest"
+      responses:
+        "201":
+          description: Ad created
+
+  /admin/ads/{id}:
+    put:
+      tags:
+        - Admin
+      summary: Update advertisement
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdRequest"
+      responses:
+        "200":
+          description: Ad updated
+
+  /admin/analytics:
+    get:
+      tags:
+        - Admin
+      summary: Get analytics data
+      parameters:
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Analytics data
+
+  /admin/settings:
+    get:
+      tags:
+        - Admin
+      summary: Get site settings
+      responses:
+        "200":
+          description: Settings
+
+    put:
+      tags:
+        - Admin
+      summary: Update site settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: string
+      responses:
+        "200":
+          description: Settings updated
+
+  /admin/profanity-words:
+    get:
+      tags:
+        - Admin
+      summary: Get profanity dictionary
+      responses:
+        "200":
+          description: Profanity words list
+
+    post:
+      tags:
+        - Admin
+      summary: Add profanity word
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                word:
+                  type: string
+                language:
+                  type: string
+                  enum: [EN, AM, OR, TI]
+      responses:
+        "201":
+          description: Word added
+
+# ==========================================
+# COMPONENTS
+# ==========================================
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      schema:
+        type: integer
+        default: 0
+    SizeParam:
+      name: size
+      in: query
+      schema:
+        type: integer
+        default: 10
+
+  schemas:
+    # Auth Schemas
+    RegisterRequest:
+      type: object
+      required:
+        - fullName
+        - email
+        - password
+      properties:
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        bio:
+          type: string
+        affiliation:
+          type: string
+        expertiseField:
+          type: string
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    OtpVerifyRequest:
+      type: object
+      required:
+        - email
+        - otpCode
+      properties:
+        email:
+          type: string
+          format: email
+        otpCode:
+          type: string
+
+    PasswordResetRequest:
+      type: object
+      required:
+        - email
+        - otpCode
+        - newPassword
+      properties:
+        email:
+          type: string
+        otpCode:
+          type: string
+        newPassword:
+          type: string
+
+    AuthResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        tokenType:
+          type: string
+          default: Bearer
+        expiresIn:
+          type: integer
+        user:
+          $ref: "#/components/schemas/UserResponse"
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        success:
+          type: boolean
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        email:
+          type: string
+        bio:
+          type: string
+        profilePic:
+          type: string
+        role:
+          type: string
+        isVerified:
+          type: boolean
+
+    # News Schemas
+    NewsCardResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        slug:
+          type: string
+        excerpt:
+          type: string
+        coverImage:
+          type: string
+        categoryName:
+          type: string
+        categorySlug:
+          type: string
+        authorName:
+          type: string
+        viewCount:
+          type: integer
+        isBreaking:
+          type: boolean
+        isFeatured:
+          type: boolean
+        publishedAt:
+          type: string
+          format: date-time
+
+    NewsDetailResponse:
+      allOf:
+        - $ref: "#/components/schemas/NewsCardResponse"
+        - type: object
+          properties:
+            content:
+              type: string
+            authorBio:
+              type: string
+            authorPic:
+              type: string
+            metaTitle:
+              type: string
+            metaDescription:
+              type: string
+            commentCount:
+              type: integer
+
+    NewsPageResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/NewsCardResponse"
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+        currentPage:
+          type: integer
+
+    NewsRequest:
+      type: object
+      required:
+        - title
+        - content
+        - categoryId
+      properties:
+        title:
+          type: string
+        titleAmharic:
+          type: string
+        excerpt:
+          type: string
+        content:
+          type: string
+        coverImage:
+          type: string
+        categoryId:
+          type: integer
+        isFeatured:
+          type: boolean
+        isBreaking:
+          type: boolean
+        scheduledAt:
+          type: string
+          format: date-time
+
+    # Opinion Schemas
+    OpinionRequest:
+      type: object
+      required:
+        - title
+        - content
+      properties:
+        title:
+          type: string
+        excerpt:
+          type: string
+        content:
+          type: string
+        coverImage:
+          type: string
+
+    OpinionDetailResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        slug:
+          type: string
+        excerpt:
+          type: string
+        content:
+          type: string
+        coverImage:
+          type: string
+        authorName:
+          type: string
+        authorBio:
+          type: string
+        authorPic:
+          type: string
+        authorAffiliation:
+          type: string
+        viewCount:
+          type: integer
+        publishedAt:
+          type: string
+          format: date-time
+
+    OpinionPageResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/OpinionDetailResponse"
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+
+    # Comment Schemas
+    CommentRequest:
+      type: object
+      required:
+        - content
+      properties:
+        content:
+          type: string
+        guestName:
+          type: string
+        guestEmail:
+          type: string
+        captchaToken:
+          type: string
+
+    CommentResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        content:
+          type: string
+        authorName:
+          type: string
+        authorPic:
+          type: string
+        isGuest:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        replies:
+          type: array
+          items:
+            $ref: "#/components/schemas/CommentResponse"
+
+    CommentPageResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/CommentResponse"
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+
+    ReportRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          enum: [SPAM, ABUSE, HATE_SPEECH, MISINFORMATION, OTHER]
+        description:
+          type: string
+
+    # Category Schemas
+    CategoryResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        nameAmharic:
+          type: string
+        slug:
+          type: string
+        newsCount:
+          type: integer
+
+    CategoryRequest:
+      type: object
+      required:
+        - name
+        - slug
+      properties:
+        name:
+          type: string
+        nameAmharic:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        displayOrder:
+          type: integer
+
+    # Ad Schemas
+    AdResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        imageUrl:
+          type: string
+        targetUrl:
+          type: string
+        position:
+          type: string
+        type:
+          type: string
+
+    AdRequest:
+      type: object
+      required:
+        - title
+        - targetUrl
+        - position
+        - type
+        - startDate
+        - endDate
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [BANNER, SIDEBAR, IN_CONTENT, VIDEO, SPONSORED]
+        position:
+          type: string
+          enum: [HEADER, SIDEBAR_TOP, SIDEBAR_BOTTOM, FOOTER, IN_ARTICLE]
+        imageUrl:
+          type: string
+        videoUrl:
+          type: string
+        targetUrl:
+          type: string
+        advertiserName:
+          type: string
+        advertiserEmail:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+
+    ShareRequest:
+      type: object
+      required:
+        - entityType
+        - entityId
+        - platform
+      properties:
+        entityType:
+          type: string
+          enum: [NEWS, OPINION]
+        entityId:
+          type: integer
+        platform:
+          type: string
+          enum:
+            [FACEBOOK, TWITTER, TELEGRAM, WHATSAPP, LINKEDIN, EMAIL, COPY_LINK]
+
+    # Admin Schemas
+    DashboardStats:
+      type: object
+      properties:
+        totalNews:
+          type: integer
+        pendingNews:
+          type: integer
+        totalOpinions:
+          type: integer
+        pendingOpinions:
+          type: integer
+        totalUsers:
+          type: integer
+        activeAds:
+          type: integer
+        flaggedComments:
+          type: integer
+        todayViews:
+          type: integer
+        weeklyViews:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+              views:
+                type: integer

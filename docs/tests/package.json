@@ -1,0 +1,12 @@
+{
+  "name": "befa-press-tests",
+  "version": "1.0.0",
+  "description": "Test suites for BEFA Press",
+  "scripts": {
+    "test:api": "node test-api-integration.js",
+    "test:e2e": "node test-e2e.js",
+    "test:security": "node test-security.js",
+    "test:all": "npm run test:api && npm run test:e2e && npm run test:security"
+  },
+  "type": "module"
+}

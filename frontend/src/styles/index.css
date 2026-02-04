@@ -1,0 +1,319 @@
+@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Dancing+Script:wght@400;700&family=Lato:wght@400;700&family=Lobster&family=Noto+Sans+Ethiopic:wght@400;700&family=Noto+Serif+Ethiopic:wght@400;700&family=Open+Sans:wght@400;700&family=Pacifico&family=Roboto:wght@400;700&family=UnifrakturMaguntia&display=swap");
+
+@tailwind base;
+
+/* ... (existing styles) ... */
+
+/* Rich Text Editor Styles */
+.ql-container {
+  @apply border-neutral-300 rounded-b-lg;
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+/* Custom Fonts for Quill */
+.ql-font-roboto {
+  font-family: "Roboto", sans-serif;
+}
+.ql-font-open-sans {
+  font-family: "Open Sans", sans-serif;
+}
+.ql-font-lato {
+  font-family: "Lato", sans-serif;
+}
+.ql-font-lobster {
+  font-family: "Lobster", cursive;
+}
+.ql-font-pacifico {
+  font-family: "Pacifico", cursive;
+}
+.ql-font-cinzel {
+  font-family: "Cinzel", serif;
+}
+.ql-font-gothic {
+  font-family: "UnifrakturMaguntia", cursive;
+}
+.ql-font-dancing-script {
+  font-family: "Dancing Script", cursive;
+}
+.ql-font-noto-sans-ethiopic {
+  font-family: "Noto Sans Ethiopic", sans-serif;
+}
+.ql-font-noto-serif-ethiopic {
+  font-family: "Noto Serif Ethiopic", serif;
+}
+
+/* Dropdown styling to show font previews */
+.ql-picker-label[data-value="roboto"]::before,
+.ql-picker-item[data-value="roboto"]::before {
+  content: "Roboto" !important;
+  font-family: "Roboto";
+}
+.ql-picker-label[data-value="open-sans"]::before,
+.ql-picker-item[data-value="open-sans"]::before {
+  content: "Open Sans" !important;
+  font-family: "Open Sans";
+}
+.ql-picker-label[data-value="lato"]::before,
+.ql-picker-item[data-value="lato"]::before {
+  content: "Lato" !important;
+  font-family: "Lato";
+}
+.ql-picker-label[data-value="lobster"]::before,
+.ql-picker-item[data-value="lobster"]::before {
+  content: "Lobster" !important;
+  font-family: "Lobster";
+}
+.ql-picker-label[data-value="pacifico"]::before,
+.ql-picker-item[data-value="pacifico"]::before {
+  content: "Pacifico" !important;
+  font-family: "Pacifico";
+}
+.ql-picker-label[data-value="cinzel"]::before,
+.ql-picker-item[data-value="cinzel"]::before {
+  content: "Cinzel (Abstract)" !important;
+  font-family: "Cinzel";
+}
+.ql-picker-label[data-value="gothic"]::before,
+.ql-picker-item[data-value="gothic"]::before {
+  content: "The Habesha (Gothic)" !important;
+  font-family: "UnifrakturMaguntia";
+}
+.ql-picker-label[data-value="dancing-script"]::before,
+.ql-picker-item[data-value="dancing-script"]::before {
+  content: "Dancing Script" !important;
+  font-family: "Dancing Script";
+}
+.ql-picker-label[data-value="noto-sans-ethiopic"]::before,
+.ql-picker-item[data-value="noto-sans-ethiopic"]::before {
+  content: "Amharic Sans" !important;
+  font-family: "Noto Sans Ethiopic";
+}
+.ql-picker-label[data-value="noto-serif-ethiopic"]::before,
+.ql-picker-item[data-value="noto-serif-ethiopic"]::before {
+  content: "Amharic Serif" !important;
+  font-family: "Noto Serif Ethiopic";
+}
+
+@tailwind components;
+@tailwind utilities;
+
+/* Base Styles */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-neutral-50 text-neutral-900 antialiased;
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  /* Serif fonts for headlines - Guardian/BBC style */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  
+  /* Font utility classes */
+  .font-serif {
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  
+  .font-display {
+    font-family: "Outfit", "Inter", sans-serif;
+  }
+
+  /* Improved link transitions */
+  a {
+    @apply transition-colors duration-200;
+  }
+
+  /* Better focus styles for accessibility */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-blue-600;
+  }
+}
+
+/* Component Styles */
+@layer components {
+  /* Button Styles */
+  .btn {
+    @apply inline-flex items-center justify-center px-4 py-2 font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-primary {
+    @apply btn bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500;
+  }
+
+  .btn-secondary {
+    @apply btn bg-secondary-500 text-white hover:bg-secondary-600 focus:ring-secondary-400;
+  }
+
+  .btn-accent {
+    @apply btn bg-accent-500 text-white hover:bg-accent-600 focus:ring-accent-400;
+  }
+
+  .btn-outline {
+    @apply btn border-2 border-primary-600 text-primary-600 hover:bg-primary-600 hover:text-white;
+  }
+
+  .btn-ghost {
+    @apply btn text-neutral-600 hover:bg-neutral-100;
+  }
+
+  /* Card Styles */
+  .card {
+    @apply bg-white rounded-xl shadow-sm border border-neutral-200 overflow-hidden transition-shadow duration-200 hover:shadow-md;
+  }
+
+  .card-body {
+    @apply p-4 md:p-6;
+  }
+
+  /* Input Styles */
+  .input {
+    @apply w-full px-4 py-3 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200;
+  }
+
+  .input-error {
+    @apply border-accent-500 focus:ring-accent-500;
+  }
+
+  /* Badge Styles */
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-primary {
+    @apply badge bg-primary-100 text-primary-800;
+  }
+
+  .badge-secondary {
+    @apply badge bg-secondary-100 text-secondary-800;
+  }
+
+  .badge-accent {
+    @apply badge bg-accent-100 text-accent-800;
+  }
+
+  .badge-neutral {
+    @apply badge bg-neutral-100 text-neutral-800;
+  }
+
+  /* News Ticker */
+  .news-ticker {
+    @apply bg-accent-600 text-white py-2 overflow-hidden;
+  }
+
+  .news-ticker-content {
+    @apply flex animate-ticker whitespace-nowrap;
+  }
+
+  /* Shimmer Animation for Breaking News */
+  @keyframes shimmer {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  .animate-shimmer {
+    animation: shimmer 3s infinite linear;
+  }
+
+  /* Category Tag */
+  .category-tag {
+    @apply inline-block px-3 py-1 text-xs font-semibold uppercase tracking-wide rounded;
+  }
+
+  /* Ethiopian Gradient */
+  .ethiopian-gradient {
+    @apply bg-gradient-to-r from-primary-600 via-secondary-500 to-accent-500;
+  }
+
+  /* Glass Effect */
+  .glass {
+    @apply bg-white/80 backdrop-blur-lg;
+  }
+}
+
+/* Utility Styles */
+@layer utilities {
+  /* Text Clamp for multi-line truncation */
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .line-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Custom Scrollbar */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    @apply bg-neutral-100 rounded-full;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-neutral-300 rounded-full hover:bg-neutral-400;
+  }
+
+  /* Responsive Container */
+  .container-fluid {
+    @apply w-full px-4 md:px-6 lg:px-8 mx-auto;
+  }
+
+  /* Skeleton Loading */
+  .skeleton {
+    @apply bg-neutral-200 animate-pulse rounded;
+  }
+}
+
+/* Rich Text Editor Styles */
+.ql-container {
+  @apply border-neutral-300 rounded-b-lg;
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+.ql-toolbar {
+  @apply border-neutral-300 rounded-t-lg bg-neutral-50;
+}
+
+.ql-editor {
+  min-height: 300px;
+}
+
+/* Print Styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .print-header {
+    display: block !important;
+  }
+
+  body {
+    font-size: 12pt;
+  }
+
+  .card {
+    box-shadow: none;
+    border: 1px solid #ddd;
+  }
+}
