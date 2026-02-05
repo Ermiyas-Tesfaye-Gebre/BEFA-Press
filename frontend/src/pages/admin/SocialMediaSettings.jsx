@@ -4,7 +4,7 @@ import {
   FaTelegram, FaFacebook, FaTwitter, FaLinkedin, FaWhatsapp, 
   FaCheck, FaTimes, FaSync, FaHistory, FaCog, FaPaperPlane 
 } from 'react-icons/fa';
-import { toast } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 
 const SocialMediaSettings = () => {
   const [activeTab, setActiveTab] = useState('config'); // 'config' or 'queue'

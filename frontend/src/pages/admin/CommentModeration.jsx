@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { toast } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 import { Check, X, Loader2, Trash2, Plus, AlertTriangle, MessageSquare, Flag } from 'lucide-react';
 import moderationApi from '../../api/moderationApi';
 import ConfirmationModal from '../../components/common/ConfirmationModal';

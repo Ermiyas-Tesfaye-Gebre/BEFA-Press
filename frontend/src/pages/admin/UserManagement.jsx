@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { toast } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 import { Search } from 'lucide-react';
 import userAdminApi from '../../api/userAdminApi';
 import ConfirmationModal from '../../components/common/ConfirmationModal';

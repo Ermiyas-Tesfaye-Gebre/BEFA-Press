@@ -1,43 +1,13 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
 import { useForm, Controller } from 'react-hook-form';
-import { toast } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 import { Plus, Filter, Edit, Trash2, CheckCircle, Archive, Clock, X, Search } from 'lucide-react';
-import ReactQuill, { Quill } from 'react-quill';
-import 'react-quill/dist/quill.snow.css';
+import { Link } from 'react-router-dom';
 import dayjs from 'dayjs';
-
 import adminApi from '../../api/adminApi';
 import categoryApi from '../../api/categoryApi';
-
-const Font = Quill.import('formats/font');
-Font.whitelist = [
-  'roboto', 'open-sans', 'lato', 
-  'lobster', 'pacifico', 'cinzel', 'gothic', 'dancing-script',
-  'noto-sans-ethiopic', 'noto-serif-ethiopic'
-];
-Quill.register(Font, true);
-
-const quillModules = {
-  toolbar: [
-    [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
-    [{ 'font': Font.whitelist }],
-    ['bold', 'italic', 'underline', 'strike', 'blockquote'],
-    [{ 'list': 'ordered' }, { 'list': 'bullet' }, { 'indent': '-1' }, { 'indent': '+1' }],
-    [{ 'color': [] }, { 'background': [] }],
-    [{ 'align': [] }],
-    ['link', 'image', 'video'],
-    ['clean'],
-    ['code-block']
-  ],
-};
-
-const quillFormats = [
-  'header', 'font', 'size',
-  'bold', 'italic', 'underline', 'strike', 'blockquote',
-  'list', 'bullet', 'indent',
-  'link', 'image', 'video', 'color', 'background', 'align', 'code-block'
-];
+import MultiEditor from '../../components/common/MultiEditor';
 
 const NewsManagement = () => {
   const queryClient = useQueryClient();
@@ -610,13 +580,11 @@ const NewsModal = ({ onClose, news, categories, createMutation, updateMutation }
                          placeholder="Enter HTML content..."
                        />
                      ) : (
-                       <ReactQuill 
-                         theme="snow"
-                         value={field.value} 
+                       <MultiEditor
+                         value={field.value}
                          onChange={field.onChange}
-                         className="h-96 mb-12"
-                         modules={quillModules}
-                         formats={quillFormats}
+                         placeholder="Write your news content here..."
+                         minHeight="400px"
                        />
                      )
                    )}

@@ -26,6 +26,7 @@ import AdvertisePage from './pages/AdvertisePage'
 import PrivacyPage from './pages/PrivacyPage'
 import TermsPage from './pages/TermsPage'
 import CookiePage from './pages/CookiePage'
+import DonatePage from './pages/DonatePage'
 
 // Admin Pages
 import Dashboard from './pages/admin/Dashboard'
@@ -76,6 +77,7 @@ function App() {
         <Route path="privacy" element={<PrivacyPage />} />
         <Route path="terms" element={<TermsPage />} />
         <Route path="cookies" element={<CookiePage />} />
+        <Route path="donate" element={<DonatePage />} />
 
         {/* Protected Profile Route */}
         <Route 

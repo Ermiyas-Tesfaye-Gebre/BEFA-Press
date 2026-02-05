@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Save, Send, Loader2 } from 'lucide-react';
 import { opinionApi } from '../../api/opinionApi';
-import RichTextEditor from '../../components/common/RichTextEditor';
+import MultiEditor from '../../components/common/MultiEditor';
 
 const EditOpinion = () => {
   const { id } = useParams();
@@ -15,6 +15,7 @@ const EditOpinion = () => {
     slug: '',
     excerpt: '',
     content: '',
+    coverImage: '',
     status: ''
   });
 
@@ -33,6 +34,7 @@ const EditOpinion = () => {
             slug: opinion.slug || '',
             excerpt: opinion.excerpt || '',
             content: opinion.content || '',
+            coverImage: opinion.coverImage || '',
             status: opinion.status || 'DRAFT'
           });
         } else {
@@ -76,6 +78,7 @@ const EditOpinion = () => {
         slug: formData.slug,
         excerpt: formData.excerpt,
         content: formData.content,
+        coverImage: formData.coverImage,
       };
 
       await opinionApi.updateOpinion(id, payload);
@@ -201,13 +204,40 @@ const EditOpinion = () => {
                 />
               </div>
 
+              {/* Cover Image URL */}
+              <div>
+                <label className="block font-medium text-neutral-700 mb-2">
+                  Cover Image URL
+                </label>
+                <input
+                  type="url"
+                  name="coverImage"
+                  value={formData.coverImage}
+                  onChange={handleChange}
+                  disabled={!canEdit}
+                  placeholder="https://example.com/image.jpg"
+                  className="w-full px-4 py-3 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 disabled:bg-neutral-100 disabled:cursor-not-allowed"
+                />
+                {formData.coverImage && (
+                  <div className="mt-3">
+                    <p className="text-sm text-neutral-500 mb-2">Preview:</p>
+                    <img 
+                      src={formData.coverImage} 
+                      alt="Cover preview" 
+                      className="max-h-48 rounded-lg object-cover border border-neutral-200"
+                      onError={(e) => e.target.style.display = 'none'}
+                    />
+                  </div>
+                )}
+              </div>
+
               {/* Content */}
               <div>
                 <label className="block font-medium text-neutral-700 mb-2">
                   Content <span className="text-red-500">*</span>
                 </label>
                 {canEdit ? (
-                  <RichTextEditor
+                  <MultiEditor
                     value={formData.content}
                     onChange={(html) => setFormData({ ...formData, content: html })}
                     placeholder="Write your opinion here... Use the toolbar to format your text."

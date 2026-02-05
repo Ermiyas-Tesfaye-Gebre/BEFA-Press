@@ -11,8 +11,11 @@
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0"
   },
   "dependencies": {
+    "@ckeditor/ckeditor5-build-classic": "^41.4.2",
+    "@ckeditor/ckeditor5-react": "^11.0.1",
     "@heroicons/react": "^2.2.0",
     "@stomp/stompjs": "^7.2.1",
+    "@tinymce/tinymce-react": "^6.3.0",
     "@types/react-simple-maps": "^3.0.6",
     "axios": "^1.6.2",
     "clsx": "^2.0.0",

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
 import { useForm } from 'react-hook-form';
-import { toast } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 import { Plus, Edit, Trash2, X, FolderOpen, ArrowUpDown } from 'lucide-react';
 
 import adminApi from '../../api/adminApi';

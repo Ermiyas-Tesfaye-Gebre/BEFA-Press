@@ -177,11 +177,24 @@ const OpinionDetail = () => {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Main Content */}
           <div className="lg:col-span-3">
-            <div className="bg-white rounded-xl shadow-sm p-6 lg:p-10">
-              {/* Title */}
-              <h1 className="font-display font-bold text-3xl lg:text-4xl text-neutral-900 mb-6">
-                {opinion.title}
-              </h1>
+            <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+              {/* Cover Image */}
+              {opinion.coverImage && (
+                <div className="w-full h-64 lg:h-80 overflow-hidden">
+                  <img 
+                    src={opinion.coverImage} 
+                    alt={opinion.title}
+                    className="w-full h-full object-cover"
+                    onError={(e) => e.target.parentElement.style.display = 'none'}
+                  />
+                </div>
+              )}
+              
+              <div className="p-6 lg:p-10">
+                {/* Title */}
+                <h1 className="font-display font-bold text-3xl lg:text-4xl text-neutral-900 mb-6">
+                  {opinion.title}
+                </h1>
 
               {/* Meta */}
               <div className="flex flex-wrap items-center gap-4 text-neutral-500 text-sm mb-6 pb-6 border-b">
@@ -217,6 +230,7 @@ const OpinionDetail = () => {
                 className="prose prose-lg max-w-none"
                 dangerouslySetInnerHTML={{ __html: opinion.content }}
               />
+              </div>
             </div>
             {/* Comments Section */}
             <CommentSection articleId={opinion.id} type="opinion" />

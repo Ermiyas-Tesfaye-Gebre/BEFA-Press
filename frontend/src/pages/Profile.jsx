@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
-import { toast } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 import { User, Mail, Briefcase, Award, FileText, Loader, Save, Camera } from 'lucide-react';
 import authApi from '../api/authApi';
 
