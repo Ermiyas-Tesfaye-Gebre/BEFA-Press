@@ -40,6 +40,7 @@ import Analytics from './pages/admin/Analytics'
 import Notifications from './pages/admin/Notifications'
 import Settings from './pages/admin/Settings'
 import SocialMediaSettings from './pages/admin/SocialMediaSettings'
+import CloudinarySettings from './pages/admin/CloudinarySettings'
 
 // Intellectual Pages
 import MyOpinions from './pages/intellectual/MyOpinions'
@@ -144,6 +145,7 @@ function App() {
         <Route path="notifications" element={<Notifications />} />
         <Route path="settings" element={<Settings />} />
         <Route path="social" element={<SocialMediaSettings />} />
+        <Route path="cloudinary" element={<CloudinarySettings />} />
       </Route>
     </Routes>
     </>

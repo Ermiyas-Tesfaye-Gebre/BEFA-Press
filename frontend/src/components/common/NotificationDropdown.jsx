@@ -63,17 +63,35 @@ const NotificationDropdown = () => {
     }
   };
 
-  const handleMarkRead = async (id, e) => {
-    e.stopPropagation();
-    try {
-      await dashboardApi.markAsRead(id);
-      setNotifications(prev => prev.map(n => 
-        n.id === id ? { ...n, read: true } : n
-      ));
-      setUnreadCount(prev => Math.max(0, prev - 1));
-    } catch (error) {
-      console.error('Failed to mark as read', error);
+  // Get the navigation path for a notification based on its type and relatedId
+  const getNotifPath = (notif) => {
+    if (!notif.relatedId) return null;
+    switch (notif.type) {
+      case 'NEWS':    return `/admin/news`;
+      case 'USER':    return `/admin/users`;
+      case 'COMMENT': return `/admin/comments`;
+      case 'AD':      return `/admin/ads`;
+      default:        return null;
     }
+  };
+
+  const handleNotifClick = async (notif) => {
+    // Mark as read if not already
+    if (!notif.read) {
+      try {
+        await dashboardApi.markAsRead(notif.id);
+        setNotifications(prev => prev.map(n =>
+          n.id === notif.id ? { ...n, read: true } : n
+        ));
+        setUnreadCount(prev => Math.max(0, prev - 1));
+      } catch (error) {
+        console.error('Failed to mark as read', error);
+      }
+    }
+    // Close dropdown and navigate to related entity
+    setIsOpen(false);
+    const path = getNotifPath(notif);
+    if (path) navigate(path);
   };
 
   const handleMarkAllRead = async () => {
@@ -82,6 +100,7 @@ const NotificationDropdown = () => {
       await dashboardApi.markAllAsRead();
       setNotifications(prev => prev.map(n => ({ ...n, read: true })));
       setUnreadCount(0);
+      window.dispatchEvent(new Event('notifications-updated'));
     } catch (error) {
       console.error('Failed to mark all read', error);
     } finally {
@@ -89,11 +108,32 @@ const NotificationDropdown = () => {
     }
   };
 
-  const handleChatRoomClick = (room) => {
+  const handleChatRoomClick = async (room) => {
+    // Optimistically remove this room from the unread list and decrement count
+    setChatRooms(prev => prev.filter(r => r.id !== room.id));
+    setChatUnreadCount(prev => Math.max(0, prev - (room.unreadCount || 1)));
     setIsOpen(false);
+    // Mark messages as read in the background
+    try {
+      await chatApi.markAsRead(room.id);
+    } catch (e) {
+      console.error('Failed to mark chat as read', e);
+      // Re-fetch to restore accurate state on error
+      fetchChatUnread();
+    }
     // Navigate to opinions page with chat open for this opinion
     navigate(`/admin/opinions?openChat=${room.referenceId}`);
   };
+
+  // Listen for external 'notifications-updated' events (e.g. from ChatSidebar, ChatPage, Notifications page)
+  useEffect(() => {
+    const handler = () => {
+      fetchNotifications();
+      fetchChatUnread();
+    };
+    window.addEventListener('notifications-updated', handler);
+    return () => window.removeEventListener('notifications-updated', handler);
+  }, []);
 
   // Close when clicking outside
   useEffect(() => {
@@ -196,7 +236,7 @@ const NotificationDropdown = () => {
               notifications.map((notif) => (
                 <div 
                   key={notif.id}
-                  onClick={(e) => !notif.read && handleMarkRead(notif.id, e)}
+                  onClick={() => handleNotifClick(notif)}
                   className={`p-4 border-b border-neutral-50 hover:bg-neutral-50 transition-colors cursor-pointer flex gap-3 ${
                     !notif.read ? 'bg-blue-50/30' : ''
                   }`}

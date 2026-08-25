@@ -1,100 +1,189 @@
 import { useState, useEffect, useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl, Dimensions, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
 import { Header, LoadingState, ErrorState, useLanguage } from '../../components';
 import { api } from '../../lib/api';
 import { Category } from '../../lib/types';
 
-const CATEGORY_COLORS: Record<string, string> = {
-  politics: '#dc2626',
-  business: '#2563eb',
-  technology: '#7c3aed',
-  sports: '#16a34a',
-  entertainment: '#db2777',
-  health: '#0d9488',
-  science: '#ea580c',
-  education: '#e65100',
-  world: '#0d1b4c',
-  opinion: '#9333ea',
-  breaking: '#dc2626',
-  'breaking-news': '#dc2626',
-  economy: '#2563eb',
-  default: '#6b7280',
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const CARD_GAP = 12;
+const CARD_WIDTH = (SCREEN_WIDTH - 32 - CARD_GAP) / 2;
+
+const CATEGORY_GRADIENTS: Record<string, [string, string]> = {
+  politics: ['#dc2626', '#f87171'],
+  business: ['#2563eb', '#60a5fa'],
+  technology: ['#7c3aed', '#a78bfa'],
+  sports: ['#16a34a', '#4ade80'],
+  entertainment: ['#db2777', '#f472b6'],
+  health: ['#0d9488', '#2dd4bf'],
+  science: ['#ea580c', '#fb923c'],
+  education: ['#e65100', '#f97316'],
+  world: ['#0d1b4c', '#1E41EB'],
+  economy: ['#2563eb', '#3b82f6'],
+  breaking: ['#dc2626', '#ef4444'],
+  'breaking-news': ['#dc2626', '#ef4444'],
+  'social-affairs': ['#6366f1', '#818cf8'],
+  default: ['#6b7280', '#9ca3af'],
 };
 
-// Category name translations by slug
 const CATEGORY_NAME_TRANSLATIONS: Record<string, { am: string; en: string }> = {
   'politics': { am: 'ፖለቲካ', en: 'Politics' },
   'economy': { am: 'ኢኮኖሚ', en: 'Economy' },
-  'business': { am: 'ንግድ እና ኢንቨስትመንት', en: 'Business & Investment' },
+  'business': { am: 'ንግድ', en: 'Business' },
   'education': { am: 'ትምህርት', en: 'Education' },
   'sports': { am: 'ስፖርት', en: 'Sports' },
-  'technology': { am: 'ቴክኖሎጂ እና ፈጠራ', en: 'Technology & Innovation' },
-  'health': { am: 'ጤና እና የህዝብ ደህንነት', en: 'Health & Public Welfare' },
-  'social-affairs': { am: 'ማህበራዊ ጉዳዮች', en: 'Society & Social Affairs' },
+  'technology': { am: 'ቴክኖሎጂ', en: 'Technology' },
+  'health': { am: 'ጤና', en: 'Health' },
+  'social-affairs': { am: 'ማህበራዊ', en: 'Social' },
   'entertainment': { am: 'መዝናኛ', en: 'Entertainment' },
   'world': { am: 'ዓለም አቀፍ', en: 'World' },
   'science': { am: 'ሳይንስ', en: 'Science' },
-  'breaking': { am: 'ሰበር ዜና', en: 'Breaking News' },
-  'breaking-news': { am: 'ሰበር ዜና', en: 'Breaking News' },
+  'breaking': { am: 'ሰበር ዜና', en: 'Breaking' },
+  'breaking-news': { am: 'ሰበር ዜና', en: 'Breaking' },
 };
 
-// Name-based translations (fallback when slug doesn't match)
 const CATEGORY_NAME_BY_NAME: Record<string, { am: string; en: string }> = {
   'Sports': { am: 'ስፖርት', en: 'Sports' },
-  'Technology & Innovation': { am: 'ቴክኖሎጂ እና ፈጠራ', en: 'Technology & Innovation' },
-  'Health & Public Welfare': { am: 'ጤና እና የህዝብ ደህንነት', en: 'Health & Public Welfare' },
-  'Society & Social Affairs': { am: 'ማህበራዊ ጉዳዮች', en: 'Society & Social Affairs' },
-  'Business & Investment': { am: 'ንግድ እና ኢንቨስትመንት', en: 'Business & Investment' },
+  'Technology & Innovation': { am: 'ቴክኖሎጂ', en: 'Technology' },
+  'Health & Public Welfare': { am: 'ጤና', en: 'Health' },
+  'Society & Social Affairs': { am: 'ማህበራዊ', en: 'Social' },
+  'Business & Investment': { am: 'ንግድ', en: 'Business' },
   'Politics': { am: 'ፖለቲካ', en: 'Politics' },
   'Economy': { am: 'ኢኮኖሚ', en: 'Economy' },
   'Education': { am: 'ትምህርት', en: 'Education' },
-  'Breaking News': { am: 'ሰበር ዜና', en: 'Breaking News' },
+  'Breaking News': { am: 'ሰበር ዜና', en: 'Breaking' },
   'Entertainment': { am: 'መዝናኛ', en: 'Entertainment' },
   'World': { am: 'ዓለም አቀፍ', en: 'World' },
   'Science': { am: 'ሳይንስ', en: 'Science' },
 };
 
-// Description translations by slug
-const CATEGORY_DESC_TRANSLATIONS: Record<string, { am: string; en: string }> = {
-  'politics': { 
-    am: 'የፖለቲካ ዜናዎችና ትንታኔዎች', 
-    en: 'Covers federal and regional government affairs, policy decisions, political parties, elections, diplomacy, peace negotiations, constitutional issues, and governance reforms.' 
-  },
-  'economy': { 
-    am: 'የኢኮኖሚ ዜናዎችና ዘገባዎች', 
-    en: 'Focuses on macro-economic developments such as inflation, currency exchange rates, taxation, public finance, investment, trade, banking, and financial sector reforms.' 
-  },
-  'education': { 
-    am: 'የትምህርት ዜናዎችና ዘገባዎች', 
-    en: 'Reports on schools, universities, national exams, education policy, curriculum reforms, academic research, and challenges facing the education sector.' 
-  },
-  'sports': { 
-    am: 'የስፖርት ዜናዎች', 
-    en: 'Covers local and international sports involving Ethiopian athletes, football leagues, athletics, Olympic participation, and sports development programs.' 
-  },
-  'technology': { 
-    am: 'የቴክኖሎጂ ዜናዎችና ፈጠራ', 
-    en: 'Reports on digital transformation, fintech, telecom (Ethio Telecom, Safaricom Ethiopia), e-government, startups, cybersecurity, and emerging technologies.' 
-  },
-  'health': { 
-    am: 'የጤና ዜናዎች', 
-    en: 'Covers public health issues, disease outbreaks, healthcare services, hospital developments, health policy, nutrition, and social protection programs.' 
-  },
-  'social-affairs': { 
-    am: 'ማህበራዊ ጉዳዮች', 
-    en: 'Addresses social issues including poverty, displacement (IDPs), gender equality, youth affairs, social justice, human rights, and community development.' 
-  },
-  'business': { 
-    am: 'የንግድና ኢንቨስትመንት ዜናዎች', 
-    en: 'Reports on private and public enterprises, foreign direct investment (FDI), startups, industrial parks, privatization programs, entrepreneurship, and major business deals in Ethiopia.' 
-  },
-  'breaking': { 
-    am: 'አስቸኳይ ዜናዎች', 
-    en: 'Covers urgent events as they happen, often before full analysis or details are available. Typically includes political crises, natural disasters, accidents, security incidents, major government announcements, or any significant events.' 
-  },
+const ICON_BY_SLUG: Record<string, keyof typeof Ionicons.glyphMap> = {
+  politics: 'flag',
+  business: 'bar-chart',
+  technology: 'rocket',
+  sports: 'football',
+  entertainment: 'musical-notes',
+  health: 'heart',
+  science: 'flask',
+  education: 'school',
+  world: 'earth',
+  opinion: 'chatbubble-ellipses',
+  economy: 'trending-up',
+  breaking: 'flash',
+  'breaking-news': 'flash',
+  'social-affairs': 'people-circle',
 };
+
+const ICON_BY_NAME: Record<string, keyof typeof Ionicons.glyphMap> = {
+  'Sports': 'football',
+  'Technology & Innovation': 'rocket',
+  'Health & Public Welfare': 'heart',
+  'Society & Social Affairs': 'people-circle',
+  'Business & Investment': 'bar-chart',
+  'Politics': 'flag',
+  'Economy': 'trending-up',
+  'Education': 'school',
+  'Breaking News': 'flash',
+  'Entertainment': 'musical-notes',
+  'World': 'earth',
+  'Science': 'flask',
+};
+
+function CategoryCard({ category, index, language, onPress }: {
+  category: Category;
+  index: number;
+  language: string;
+  onPress: () => void;
+}) {
+  const slug = category.slug?.toLowerCase();
+  const gradient = CATEGORY_GRADIENTS[slug] || CATEGORY_GRADIENTS.default;
+  const icon = ICON_BY_SLUG[slug] || ICON_BY_NAME[category.name] || 'newspaper-outline';
+  
+  let trans = CATEGORY_NAME_TRANSLATIONS[slug];
+  if (!trans) trans = CATEGORY_NAME_BY_NAME[category.name];
+  const label = trans ? (language === 'am' ? trans.am : trans.en) : category.name;
+
+  return (
+    <Animated.View
+      entering={FadeInDown.delay(index * 60).duration(400).springify()}
+      style={{
+        width: CARD_WIDTH,
+        marginBottom: CARD_GAP,
+        marginRight: index % 2 === 0 ? CARD_GAP : 0,
+      }}
+    >
+      <TouchableOpacity
+        onPress={() => {
+          if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          onPress();
+        }}
+        activeOpacity={0.85}
+      >
+        <LinearGradient
+          colors={gradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{
+            borderRadius: 20,
+            padding: 20,
+            height: 130,
+            justifyContent: 'space-between',
+            ...Platform.select({
+              web: { boxShadow: `0 6px 12px ${gradient[0]}40` } as any,
+              default: { shadowColor: gradient[0], shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.25, shadowRadius: 12, elevation: 5 },
+            }),
+          }}
+        >
+          {/* Icon */}
+          <View style={{
+            width: 44,
+            height: 44,
+            borderRadius: 14,
+            backgroundColor: 'rgba(255,255,255,0.2)',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+            <Ionicons name={icon} size={24} color="#fff" />
+          </View>
+
+          {/* Label */}
+          <Text style={{
+            color: '#fff',
+            fontSize: 15,
+            fontWeight: '700',
+            letterSpacing: -0.2,
+          }}>
+            {label}
+          </Text>
+
+          {/* Decorative circle */}
+          <View style={{
+            position: 'absolute',
+            top: -20,
+            right: -20,
+            width: 80,
+            height: 80,
+            borderRadius: 40,
+            backgroundColor: 'rgba(255,255,255,0.08)',
+          }} />
+          <View style={{
+            position: 'absolute',
+            bottom: -10,
+            right: 20,
+            width: 50,
+            height: 50,
+            borderRadius: 25,
+            backgroundColor: 'rgba(255,255,255,0.06)',
+          }} />
+        </LinearGradient>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
 
 export default function CategoriesScreen() {
   const router = useRouter();
@@ -127,96 +216,6 @@ export default function CategoriesScreen() {
     fetchCategories();
   }, [fetchCategories]);
 
-  const getCategoryColor = (slug: string): string => {
-    return CATEGORY_COLORS[slug?.toLowerCase()] || CATEGORY_COLORS.default;
-  };
-
-  // Icon mapping by slug
-  const ICON_BY_SLUG: Record<string, keyof typeof Ionicons.glyphMap> = {
-    politics: 'flag',
-    business: 'bar-chart',
-    technology: 'rocket',
-    sports: 'football',
-    entertainment: 'musical-notes',
-    health: 'heart',
-    science: 'flask',
-    education: 'school',
-    world: 'earth',
-    opinion: 'chatbubble-ellipses',
-    economy: 'trending-up',
-    breaking: 'flash',
-    'breaking-news': 'flash',
-    'social-affairs': 'people-circle',
-  };
-
-  // Icon mapping by name (for categories where slug doesn't match)
-  const ICON_BY_NAME: Record<string, keyof typeof Ionicons.glyphMap> = {
-    'Sports': 'football',
-    'Technology & Innovation': 'rocket',
-    'Health & Public Welfare': 'heart',
-    'Society & Social Affairs': 'people-circle',
-    'Business & Investment': 'bar-chart',
-    'Politics': 'flag',
-    'Economy': 'trending-up',
-    'Education': 'school',
-    'Breaking News': 'flash',
-    'Entertainment': 'musical-notes',
-    'World': 'earth',
-    'Science': 'flask',
-  };
-
-  const getCategoryIcon = (category: Category): keyof typeof Ionicons.glyphMap => {
-    // Try slug-based lookup first
-    const slugKey = category.slug?.toLowerCase();
-    if (ICON_BY_SLUG[slugKey]) {
-      return ICON_BY_SLUG[slugKey];
-    }
-    
-    // Try name-based lookup
-    if (ICON_BY_NAME[category.name]) {
-      return ICON_BY_NAME[category.name];
-    }
-    
-    return 'newspaper-outline';
-  };
-
-  // Get translated category name - tries slug first, then name-based lookup
-  const getCategoryName = (category: Category) => {
-    // Try slug lookup first
-    const slugKey = category.slug?.toLowerCase();
-    let trans = CATEGORY_NAME_TRANSLATIONS[slugKey];
-    
-    // If no match by slug, try by category name
-    if (!trans) {
-      trans = CATEGORY_NAME_BY_NAME[category.name];
-    }
-    
-    if (trans) {
-      return language === 'am' ? trans.am : trans.en;
-    }
-    return category.name;
-  };
-
-  // Get translated category description - uses slug-based lookup with name fallback
-  const getCategoryDescription = (category: Category) => {
-    const slugKey = category.slug?.toLowerCase();
-    let trans = CATEGORY_DESC_TRANSLATIONS[slugKey];
-    
-    // Also add name-based description lookup
-    if (!trans) {
-      // Try to find by matching key parts of category name
-      const nameKey = category.name?.toLowerCase()
-        .replace(/\s*&\s*/g, '-')
-        .replace(/\s+/g, '-');
-      trans = CATEGORY_DESC_TRANSLATIONS[nameKey];
-    }
-    
-    if (trans) {
-      return language === 'am' ? trans.am : trans.en;
-    }
-    return category.description;
-  };
-
   if (loading) {
     return <LoadingState message={t('በመጫን ላይ...', 'Loading categories...')} />;
   }
@@ -226,73 +225,90 @@ export default function CategoriesScreen() {
   }
 
   return (
-    <View className="flex-1 bg-white">
+    <View style={{ flex: 1, backgroundColor: '#f8fafc' }}>
       <Header />
       
       <ScrollView
-        className="flex-1"
-        contentContainerStyle={{ padding: 16 }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#1E41EB" />
         }
       >
-        <View className="border-l-4 border-[#e65100] pl-3 mb-6">
-          <Text className="text-xl font-bold text-gray-900">
-            {t('ክፍሎች', 'Sections')}
+        {/* Page Title */}
+        <Animated.View entering={FadeInDown.duration(500)} style={{ marginBottom: 24 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+            <View style={{ width: 4, height: 28, backgroundColor: '#e65100', borderRadius: 2, marginRight: 10 }} />
+            <Text style={{ fontSize: 26, fontWeight: '800', color: '#111827', letterSpacing: -0.5 }}>
+              {t('ክፍሎች', 'Sections')}
+            </Text>
+          </View>
+          <Text style={{ fontSize: 14, color: '#6b7280', marginLeft: 14 }}>
+            {t('Browse all news categories', 'ሁሉንም የዜና ክፍሎች ያስሱ')}
           </Text>
-          <Text className="text-sm text-gray-500">
-            {t('Sections', 'ክፍሎች')}
-          </Text>
-        </View>
-        
-        {/* Categories List */}
-        {categories.map((category) => {
-          const color = getCategoryColor(category.slug);
-          return (
-            <TouchableOpacity
+        </Animated.View>
+
+        {/* 2-Column Grid */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          {categories.map((category, index) => (
+            <CategoryCard
               key={category.id}
+              category={category}
+              index={index}
+              language={language}
               onPress={() => router.push(`/category/${category.slug}`)}
-              className="bg-gray-50 mb-3 rounded-lg overflow-hidden border border-gray-100"
+            />
+          ))}
+        </View>
+
+        {/* "Opinion" special card after categories */}
+        <Animated.View entering={FadeInDown.delay(categories.length * 60 + 100).duration(400)}>
+          <TouchableOpacity
+            onPress={() => {
+              if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              router.push('/opinions');
+            }}
+            activeOpacity={0.85}
+          >
+            <LinearGradient
+              colors={['#7c3aed', '#a78bfa']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={{
+                borderRadius: 20,
+                padding: 20,
+                flexDirection: 'row',
+                alignItems: 'center',
+                marginTop: 4,
+                ...Platform.select({
+                  web: { boxShadow: '0 6px 12px rgba(124,58,237,0.25)' } as any,
+                  default: { shadowColor: '#7c3aed', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.25, shadowRadius: 12, elevation: 5 },
+                }),
+              }}
             >
-              <View className="flex-row items-center">
-                {/* Color Bar */}
-                <View 
-                  className="w-1.5 self-stretch"
-                  style={{ backgroundColor: color }}
-                />
-                
-                <View className="flex-1 flex-row items-center px-4 py-4">
-                  {/* Icon */}
-                  <View 
-                    className="w-11 h-11 rounded-full items-center justify-center mr-4"
-                    style={{ backgroundColor: `${color}15` }}
-                  >
-                    <Ionicons 
-                      name={getCategoryIcon(category)} 
-                      size={22} 
-                      color={color}
-                    />
-                  </View>
-                  
-                  {/* Text */}
-                  <View className="flex-1">
-                    <Text className="text-gray-900 text-base font-bold">
-                      {getCategoryName(category)}
-                    </Text>
-                    {category.description && (
-                      <Text className="text-gray-500 text-sm mt-0.5" numberOfLines={2}>
-                        {getCategoryDescription(category)}
-                      </Text>
-                    )}
-                  </View>
-                  
-                  {/* Arrow */}
-                  <Ionicons name="chevron-forward" size={18} color="#d1d5db" />
-                </View>
+              <View style={{
+                width: 52,
+                height: 52,
+                borderRadius: 16,
+                backgroundColor: 'rgba(255,255,255,0.2)',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginRight: 16,
+              }}>
+                <Ionicons name="chatbubble-ellipses" size={28} color="#fff" />
               </View>
-            </TouchableOpacity>
-          );
-        })}
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700' }}>
+                  {t('አስተያየት', 'Opinion')}
+                </Text>
+                <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: 2 }}>
+                  {t('Expert analysis & perspectives', 'ባለሙያዎች ትንታኔ')}
+                </Text>
+              </View>
+              <Ionicons name="arrow-forward" size={22} color="rgba(255,255,255,0.8)" />
+            </LinearGradient>
+          </TouchableOpacity>
+        </Animated.View>
       </ScrollView>
     </View>
   );

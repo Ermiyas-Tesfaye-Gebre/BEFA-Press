@@ -68,15 +68,14 @@ const Register = () => {
 
           const detections = await faceapi.detectSingleFace(
             video,
-            new faceapi.SsdMobilenetv1Options({ minConfidence: 0.3 })
-          ).withFaceLandmarks().withFaceDescriptor();
+            new faceapi.SsdMobilenetv1Options({ minConfidence: 0.35 })
+          );
 
           const canvas = canvasRef.current;
           const ctx = canvas.getContext("2d");
           ctx.clearRect(0, 0, canvas.width, canvas.height);
 
           if (detections) {
-            latestDetectionRef.current = detections;
             const resizedDetections = faceapi.resizeResults(detections, displaySize);
             const box = resizedDetections.box;
             const faceWidthPercentage = (box.width / displaySize.width) * 100;
@@ -100,11 +99,9 @@ const Register = () => {
             ctx.fillStyle = color;
             ctx.textAlign = "center";
             ctx.fillText(message, centerX, box.y - 10);
-          } else {
-            latestDetectionRef.current = null;
           }
         }
-      }, 100);
+      }, 350);
     };
 
     if (modelsLoaded && cameraActive) startDetection();
@@ -120,51 +117,28 @@ const Register = () => {
     setCapturedImage(imageSrc);
     setIsCapturing(true);
 
-    if (latestDetectionRef.current) {
-      const descriptor = latestDetectionRef.current.descriptor;
-      setFaceDescriptor(JSON.stringify(Array.from(descriptor)));
-      await uploadFaceImage(imageSrc);
-      toast.success("Face captured successfully!");
-      setIsCapturing(false);
-      return;
-    }
-
     try {
-      const img = new Image();
-      img.src = imageSrc;
-      img.onload = async () => {
-        const detections = await faceapi
-          .detectSingleFace(img, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.3 }))
-          .withFaceLandmarks().withFaceDescriptor();
-        if (detections) {
-          setFaceDescriptor(JSON.stringify(Array.from(detections.descriptor)));
-          await uploadFaceImage(imageSrc);
-          toast.success("Face captured!");
-        } else {
-          setCapturedImage(null);
-          toast.error("No face detected. Please try again.");
-        }
-        setIsCapturing(false);
-      };
-    } catch (error) {
-      toast.error("Face detection failed");
-      setIsCapturing(false);
-    }
-  };
-
-  const uploadFaceImage = async (base64Image) => {
-    try {
-      const res = await fetch(base64Image);
+      const res = await fetch(imageSrc);
       const blob = await res.blob();
       const file = new File([blob], "face_capture.jpg", { type: "image/jpeg" });
       const uploadData = new FormData();
       uploadData.append("file", file);
+      
       const response = await axios.post("/api/v1/upload/face-verification", uploadData);
+      
+      // The backend returns both url and faceDescriptor (extracted via Python)
       setFaceImage(response.data.url);
+      setFaceDescriptor(response.data.faceDescriptor);
+      toast.success("Face captured and verified!");
     } catch (error) {
-      console.error("Upload failed", error);
+      console.error("Face capture/verification failed", error);
       setCapturedImage(null);
       setFaceDescriptor(null);
+      setFaceImage(null);
+      const errorMsg = error.response?.data?.error || error.response?.data?.message || "No face detected or image quality too low. Please try again.";
+      toast.error(errorMsg);
+    } finally {
+      setIsCapturing(false);
     }
   };
 
@@ -181,7 +155,21 @@ const Register = () => {
       toast.success("Registration successful! Please verify your account.");
       navigate("/verify-otp", { state: { email: formData.email, phone: formData.phoneNumber, method: formData.otpMethod } });
     } catch (error) {
-      toast.error(error.response?.data?.message || "Registration failed");
+      console.error("Registration failed", error);
+      let errorMsg = "Registration failed";
+      if (error.response?.data) {
+        if (error.response.data.message) {
+          errorMsg = error.response.data.message;
+        } else if (error.response.data.errors) {
+          const validationErrors = Object.values(error.response.data.errors).join(", ");
+          errorMsg = validationErrors || error.response.data.error || "Validation failed";
+        } else if (error.response.data.error) {
+          errorMsg = error.response.data.error;
+        }
+      } else if (error.message) {
+        errorMsg = error.message;
+      }
+      toast.error(errorMsg);
     } finally {
       setIsLoading(false);
     }

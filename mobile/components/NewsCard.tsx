@@ -1,217 +1,290 @@
-import { View, Text, Image, TouchableOpacity } from 'react-native';
+import { View, Text, Image, TouchableOpacity, Platform } from 'react-native';
 import { Link } from 'expo-router';
 import { NewsArticle } from '../lib/types';
-import { GlassCard } from './ui/GlassCard';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 
 interface NewsCardProps {
   article: NewsArticle;
   variant?: 'hero' | 'featured' | 'standard' | 'compact' | 'headline' | 'sidebar';
 }
 
+// Image placeholder with gradient instead of text
+function ImagePlaceholder({ height, roundTop }: { height: number; roundTop?: boolean }) {
+  return (
+    <LinearGradient
+      colors={['#e5e7eb', '#d1d5db', '#e5e7eb']}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={{
+        width: '100%',
+        height,
+        alignItems: 'center',
+        justifyContent: 'center',
+        ...(roundTop ? { borderTopLeftRadius: 20, borderTopRightRadius: 20 } : {}),
+      }}
+    >
+      <Ionicons name="image-outline" size={32} color="#9ca3af" />
+    </LinearGradient>
+  );
+}
+
+function getReadingTime(article: NewsArticle): string {
+  const words = (article.summary || '').split(' ').length + (article.title || '').split(' ').length;
+  const minutes = Math.max(1, Math.ceil(words / 50));
+  return `${minutes} min`;
+}
+
 export function NewsCard({ article, variant = 'standard' }: NewsCardProps) {
   const timeAgo = getTimeAgo(article.publishedAt);
-  
-  // Get image URL - prioritize DB cover image, then fallbacks including potential opinion mismatches
-  const articleImage = article.coverImage || 
-                       article.coverImageUrl || 
-                       article.cover_image_url || 
-                       article.imageUrl || 
-                       (article as any).image || 
-                       (article as any).thumbnail || 
+
+  const articleImage = article.coverImage ||
+                       article.coverImageUrl ||
+                       article.cover_image_url ||
+                       article.imageUrl ||
+                       (article as any).image ||
+                       (article as any).thumbnail ||
                        (article as any).picture;
 
-  // HERO - Large featured story with overlay (like web main story)
+  // HERO
   if (variant === 'hero') {
     return (
       <Link href={`/news/${article.slug}`} asChild>
-        <TouchableOpacity className="mb-4">
-          <View className="relative rounded-2xl overflow-hidden shadow-sm">
+        <TouchableOpacity activeOpacity={0.9} style={{ marginBottom: 16 }}>
+          <View style={{
+            borderRadius: 24,
+            overflow: 'hidden',
+            ...Platform.select({
+              web: { boxShadow: '0 8px 16px rgba(0,0,0,0.12)' },
+              default: { shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.12, shadowRadius: 16, elevation: 6 },
+            }),
+          }}>
             {articleImage ? (
-              <Image
-                source={{ uri: articleImage }}
-                className="w-full h-80"
-                resizeMode="cover"
-              />
+              <Image source={{ uri: articleImage }} style={{ width: '100%', height: 320 }} resizeMode="cover" />
             ) : (
-              <View className="w-full h-80 bg-gray-200 items-center justify-center">
-                <Text className="text-gray-400">No Image</Text>
-              </View>
+              <ImagePlaceholder height={320} />
             )}
-            
-            {/* Glassmorphism Overlay */}
-            <View className="absolute bottom-4 left-4 right-4">
-               <GlassCard variant="dark" intensity={85} padding={16} borderRadius={16}>
-                  {/* Category Badge */}
-                  {article.category && (
-                    <View className="flex-row items-center mb-2">
-                      <Text className="text-[#ff9100] text-xs font-bold uppercase tracking-wider">
-                        {article.category.name}
-                      </Text>
-                      <Text className="text-gray-300 text-xs ml-2">• {timeAgo}</Text>
-                    </View>
-                  )}
-                  <Text className="text-white text-xl font-bold leading-tight shadow-sm" numberOfLines={3}>
-                    {article.title}
-                  </Text>
-               </GlassCard>
-            </View>
+            <LinearGradient
+              colors={['transparent', 'rgba(0,0,0,0.75)']}
+              style={{
+                position: 'absolute',
+                bottom: 0,
+                left: 0,
+                right: 0,
+                padding: 20,
+                paddingTop: 60,
+                borderBottomLeftRadius: 24,
+                borderBottomRightRadius: 24,
+              }}
+            >
+              {article.category && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+                  <View style={{ backgroundColor: '#e65100', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 }}>
+                    <Text style={{ color: '#fff', fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 }}>
+                      {article.category.name}
+                    </Text>
+                  </View>
+                  <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11, marginLeft: 10 }}>• {timeAgo}</Text>
+                </View>
+              )}
+              <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800', lineHeight: 28, letterSpacing: -0.3 }} numberOfLines={3}>
+                {article.title}
+              </Text>
+            </LinearGradient>
           </View>
         </TouchableOpacity>
       </Link>
     );
   }
 
-  // SIDEBAR - Small card with thumbnail (like web right sidebar)
+  // SIDEBAR
   if (variant === 'sidebar') {
     return (
       <Link href={`/news/${article.slug}`} asChild>
-        <TouchableOpacity className="flex-row py-3 border-b border-gray-100">
-          {articleImage ? (
-            <Image
-              source={{ uri: articleImage }}
-              className="w-24 h-20 rounded mr-3"
-              resizeMode="cover"
-            />
-          ) : (
-            <View className="w-24 h-20 rounded mr-3 bg-gray-200 items-center justify-center">
-              <Text className="text-gray-400 text-xs">No Image</Text>
-            </View>
-          )}
-          <View className="flex-1">
-            {article.category && (
-              <Text className="text-[#e65100] text-xs font-bold mb-1">
-                {article.category.name}
-              </Text>
+        <TouchableOpacity activeOpacity={0.8} style={{ marginBottom: 2 }}>
+          <View style={{ flexDirection: 'row', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#f3f4f6' }}>
+            {articleImage ? (
+              <Image source={{ uri: articleImage }} style={{ width: 88, height: 72, borderRadius: 12, marginRight: 12 }} resizeMode="cover" />
+            ) : (
+              <View style={{ width: 88, height: 72, borderRadius: 12, marginRight: 12, backgroundColor: '#f3f4f6', alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="image-outline" size={20} color="#d1d5db" />
+              </View>
             )}
-            <Text className="text-gray-900 text-sm font-semibold leading-snug" numberOfLines={3}>
-              {article.title}
-            </Text>
-            <Text className="text-gray-400 text-xs mt-1">{timeAgo}</Text>
+            <View style={{ flex: 1, justifyContent: 'center' }}>
+              {article.category && (
+                <Text style={{ color: '#e65100', fontSize: 10, fontWeight: '700', marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  {article.category.name}
+                </Text>
+              )}
+              <Text style={{ color: '#111827', fontSize: 14, fontWeight: '600', lineHeight: 19 }} numberOfLines={2}>
+                {article.title}
+              </Text>
+              <Text style={{ color: '#9ca3af', fontSize: 11, marginTop: 4 }}>{timeAgo}</Text>
+            </View>
           </View>
         </TouchableOpacity>
       </Link>
     );
   }
 
-  // FEATURED - Medium card with image (Glassmorphism style)
+  // FEATURED
   if (variant === 'featured') {
     return (
       <Link href={`/news/${article.slug}`} asChild>
-        <TouchableOpacity className="mb-4">
-          <GlassCard variant="light" intensity={40} padding={0} borderRadius={16} style={{marginBottom: 4}}>
+        <TouchableOpacity activeOpacity={0.9} style={{ marginBottom: 16 }}>
+          <View style={{
+            backgroundColor: '#fff',
+            borderRadius: 20,
+            overflow: 'hidden',
+            ...Platform.select({
+              web: { boxShadow: '0 4px 12px rgba(0,0,0,0.08)' },
+              default: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 12, elevation: 3 },
+            }),
+          }}>
             {articleImage ? (
-              <Image
-                source={{ uri: articleImage }}
-                className="w-full h-48 rounded-t-2xl"
-                resizeMode="cover"
-              />
+              <Image source={{ uri: articleImage }} style={{ width: '100%', height: 200 }} resizeMode="cover" />
             ) : (
-              <View className="w-full h-48 rounded-t-2xl bg-gray-200 items-center justify-center">
-                <Text className="text-gray-400">No Image</Text>
-              </View>
+              <ImagePlaceholder height={200} roundTop />
             )}
-            <View className="p-4">
-              {article.category && (
-                <View className="flex-row items-center mb-2">
-                  <Text className="text-[#e65100] text-xs font-bold uppercase tracking-wide">{article.category.name}</Text>
-                  <Text className="text-gray-400 text-xs ml-2">• {timeAgo}</Text>
+            <View style={{ padding: 16 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+                {article.category && (
+                  <View style={{ backgroundColor: '#e6510015', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 }}>
+                    <Text style={{ color: '#e65100', fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                      {article.category.name}
+                    </Text>
+                  </View>
+                )}
+                <Text style={{ color: '#9ca3af', fontSize: 11, marginLeft: 8 }}>{timeAgo}</Text>
+                <View style={{ flex: 1 }} />
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Ionicons name="time-outline" size={12} color="#9ca3af" />
+                  <Text style={{ color: '#9ca3af', fontSize: 10, marginLeft: 3 }}>{getReadingTime(article)}</Text>
                 </View>
-              )}
-              <Text className="text-gray-900 text-lg font-bold leading-tight mb-2" numberOfLines={2}>
+              </View>
+              <Text style={{ color: '#111827', fontSize: 17, fontWeight: '700', lineHeight: 23, marginBottom: 6, letterSpacing: -0.2 }} numberOfLines={2}>
                 {article.title}
               </Text>
-              <Text className="text-gray-500 text-sm leading-relaxed" numberOfLines={2}>
+              <Text style={{ color: '#6b7280', fontSize: 13, lineHeight: 19 }} numberOfLines={2}>
                 {article.summary}
               </Text>
             </View>
-          </GlassCard>
+          </View>
         </TouchableOpacity>
       </Link>
     );
   }
 
-  // HEADLINE - Text only
+  // HEADLINE
   if (variant === 'headline') {
     return (
       <Link href={`/news/${article.slug}`} asChild>
-        <TouchableOpacity className="py-3 border-b border-gray-100">
-          {article.category && (
-            <Text className="text-[#e65100] text-xs font-bold mb-1">
-              {article.category.name}
-            </Text>
-          )}
-          <Text className="text-gray-900 text-base font-semibold leading-snug" numberOfLines={3}>
-            {article.title}
-          </Text>
-          <Text className="text-gray-400 text-xs mt-1">{timeAgo}</Text>
+        <TouchableOpacity activeOpacity={0.8}>
+          <View style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#f3f4f6', flexDirection: 'row' }}>
+            <View style={{ width: 3, backgroundColor: '#e65100', borderRadius: 2, marginRight: 12 }} />
+            <View style={{ flex: 1 }}>
+              {article.category && (
+                <Text style={{ color: '#e65100', fontSize: 10, fontWeight: '700', marginBottom: 4, textTransform: 'uppercase' }}>
+                  {article.category.name}
+                </Text>
+              )}
+              <Text style={{ color: '#111827', fontSize: 15, fontWeight: '600', lineHeight: 21 }} numberOfLines={3}>
+                {article.title}
+              </Text>
+              <Text style={{ color: '#9ca3af', fontSize: 11, marginTop: 4 }}>{timeAgo}</Text>
+            </View>
+          </View>
         </TouchableOpacity>
       </Link>
     );
   }
 
-  // COMPACT - Horizontal layout with image on LEFT (Consistent with mobile standards)
+  // COMPACT
   if (variant === 'compact') {
     return (
       <Link href={`/news/${article.slug}`} asChild>
-        <TouchableOpacity className="flex-row py-3 border-b border-gray-100">
-          {articleImage ? (
-            <Image
-              source={{ uri: articleImage }}
-              className="w-28 h-20 rounded mr-3"
-              resizeMode="cover"
-            />
-          ) : (
-            <View className="w-28 h-20 rounded mr-3 bg-gray-200 items-center justify-center">
-              <Text className="text-gray-400 text-xs">No Image</Text>
-            </View>
-          )}
-          <View className="flex-1">
-            {article.category && (
-              <Text className="text-[#e65100] text-xs font-bold mb-1">
-                {article.category.name}
-              </Text>
+        <TouchableOpacity activeOpacity={0.8} style={{ marginBottom: 2 }}>
+          <View style={{ flexDirection: 'row', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#f3f4f6' }}>
+            {articleImage ? (
+              <Image source={{ uri: articleImage }} style={{ width: 100, height: 76, borderRadius: 14, marginRight: 14 }} resizeMode="cover" />
+            ) : (
+              <View style={{ width: 100, height: 76, borderRadius: 14, marginRight: 14, backgroundColor: '#f3f4f6', alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="image-outline" size={24} color="#d1d5db" />
+              </View>
             )}
-            <Text className="text-gray-900 text-sm font-semibold leading-snug" numberOfLines={3}>
-              {article.title}
-            </Text>
-            <Text className="text-gray-400 text-xs mt-1">{timeAgo}</Text>
+            <View style={{ flex: 1, justifyContent: 'center' }}>
+              {article.category && (
+                <Text style={{ color: '#e65100', fontSize: 10, fontWeight: '700', marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  {article.category.name}
+                </Text>
+              )}
+              <Text style={{ color: '#111827', fontSize: 14, fontWeight: '600', lineHeight: 19 }} numberOfLines={2}>
+                {article.title}
+              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
+                <Text style={{ color: '#9ca3af', fontSize: 11 }}>{timeAgo}</Text>
+                <View style={{ width: 3, height: 3, borderRadius: 1.5, backgroundColor: '#d1d5db', marginHorizontal: 6 }} />
+                <Ionicons name="time-outline" size={11} color="#9ca3af" />
+                <Text style={{ color: '#9ca3af', fontSize: 11, marginLeft: 2 }}>{getReadingTime(article)}</Text>
+              </View>
+            </View>
           </View>
         </TouchableOpacity>
       </Link>
     );
   }
 
-  // STANDARD - Default card with full image
+  // STANDARD
   return (
     <Link href={`/news/${article.slug}`} asChild>
-      <TouchableOpacity className="mb-5">
-        {articleImage ? (
-          <Image
-            source={{ uri: articleImage }}
-            className="w-full h-48 rounded mb-3"
-            resizeMode="cover"
-          />
-        ) : (
-          <View className="w-full h-48 rounded mb-3 bg-gray-200 items-center justify-center">
-            <Text className="text-gray-400">No Image</Text>
-          </View>
-        )}
-        {article.category && (
-          <View className="bg-[#e65100] self-start px-2 py-0.5 rounded mb-2">
-            <Text className="text-white text-xs font-bold">{article.category.name}</Text>
-          </View>
-        )}
-        <Text className="text-gray-900 text-xl font-bold leading-tight" numberOfLines={2}>
-          {article.title}
-        </Text>
-        <Text className="text-gray-600 text-sm mt-2 leading-relaxed" numberOfLines={2}>
-          {article.summary}
-        </Text>
-        <View className="flex-row items-center mt-2">
-          {article.author && (
-            <Text className="text-gray-500 text-xs">By {article.author.fullName} · </Text>
+      <TouchableOpacity activeOpacity={0.9} style={{ marginBottom: 20 }}>
+        <View style={{
+          backgroundColor: '#fff',
+          borderRadius: 20,
+          overflow: 'hidden',
+          ...Platform.select({
+            web: { boxShadow: '0 4px 12px rgba(0,0,0,0.08)' },
+            default: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 12, elevation: 3 },
+          }),
+        }}>
+          {articleImage ? (
+            <Image source={{ uri: articleImage }} style={{ width: '100%', height: 200 }} resizeMode="cover" />
+          ) : (
+            <ImagePlaceholder height={200} roundTop />
           )}
-          <Text className="text-gray-400 text-xs">{timeAgo}</Text>
+          <View style={{ padding: 16 }}>
+            {article.category && (
+              <View style={{ backgroundColor: '#e65100', alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, marginBottom: 10 }}>
+                <Text style={{ color: '#fff', fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  {article.category.name}
+                </Text>
+              </View>
+            )}
+            <Text style={{ color: '#111827', fontSize: 19, fontWeight: '800', lineHeight: 25, letterSpacing: -0.3, marginBottom: 6 }} numberOfLines={2}>
+              {article.title}
+            </Text>
+            <Text style={{ color: '#6b7280', fontSize: 13, lineHeight: 19, marginBottom: 10 }} numberOfLines={2}>
+              {article.summary}
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              {article.author && (
+                <>
+                  <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#1E41EB', alignItems: 'center', justifyContent: 'center', marginRight: 6 }}>
+                    <Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>
+                      {article.author.fullName?.charAt(0) || '?'}
+                    </Text>
+                  </View>
+                  <Text style={{ color: '#6b7280', fontSize: 12 }}>{article.author.fullName} · </Text>
+                </>
+              )}
+              <Text style={{ color: '#9ca3af', fontSize: 12 }}>{timeAgo}</Text>
+              <View style={{ flex: 1 }} />
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Ionicons name="time-outline" size={12} color="#9ca3af" />
+                <Text style={{ color: '#9ca3af', fontSize: 11, marginLeft: 3 }}>{getReadingTime(article)}</Text>
+              </View>
+            </View>
+          </View>
         </View>
       </TouchableOpacity>
     </Link>
@@ -222,11 +295,11 @@ function getTimeAgo(dateString: string): string {
   const now = new Date();
   const date = new Date(dateString);
   const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-  
+
   if (seconds < 60) return 'Just now';
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
   if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
   if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`;
-  
+
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }

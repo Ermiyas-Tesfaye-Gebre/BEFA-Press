@@ -38,8 +38,6 @@ const TinyMCEEditor = ({ value, onChange, placeholder, minHeight = '400px' }) =>
             line-height: 1.6;
           }
         `,
-        // Use the free cloud version (limited to 1000 loads/month)
-        // For production, get a free API key from tiny.cloud
       }}
     />
   );

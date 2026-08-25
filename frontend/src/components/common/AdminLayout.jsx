@@ -17,6 +17,7 @@ import {
   Search,
   ExternalLink,
   Share2,
+  Cloud,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
@@ -39,6 +40,7 @@ const AdminLayout = () => {
     { name: 'Categories', icon: FolderOpen, path: '/admin/categories' },
     { name: 'Analytics', icon: BarChart3, path: '/admin/analytics' },
     { name: 'Social Media', icon: Share2, path: '/admin/social' },
+    { name: 'Cloud Storage', icon: Cloud, path: '/admin/cloudinary' },
   ];
 
   const bottomMenuItems = [
@@ -74,11 +76,11 @@ const AdminLayout = () => {
         <div className="h-16 flex items-center justify-between px-4 border-b border-neutral-800/50 flex-shrink-0">
           <Link to="/admin" className="flex items-center space-x-3">
             <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
-              <span className="font-serif text-white font-bold text-lg">B</span>
+              <span className="font-gothic text-white text-xl">B</span>
             </div>
             {!sidebarCollapsed && (
               <div className="flex flex-col">
-                <span className="font-serif text-lg font-bold text-white leading-none">BEFA Press</span>
+                <span className="font-gothic text-xl text-white leading-none tracking-wide">BEFA Press</span>
                 <span className="text-xs text-neutral-500 uppercase tracking-wider">Admin Panel</span>
               </div>
             )}

@@ -86,16 +86,10 @@ const Navbar = () => {
           <div className="flex items-center justify-between h-16">
             
             {/* Logo - Text Wordmark Style like The Guardian/NYT */}
-            <Link to="/" className="flex flex-col items-start group">
-              <span className="font-serif text-2xl lg:text-3xl font-bold tracking-tight text-blue-900 leading-none">
-                BEFA
+            <Link to="/" className="flex items-center group">
+              <span className="font-gothic text-3xl lg:text-4xl text-neutral-900 tracking-normal font-normal">
+                BEFA Press
               </span>
-              <div className="flex items-center">
-                <span className="font-serif text-lg lg:text-xl font-medium tracking-widest text-blue-900/80 uppercase">
-                  Press
-                </span>
-                <div className="ml-2 h-0.5 w-6 bg-yellow-500 group-hover:w-10 transition-all duration-300"></div>
-              </div>
             </Link>
 
             {/* Center - Date & Edition */}

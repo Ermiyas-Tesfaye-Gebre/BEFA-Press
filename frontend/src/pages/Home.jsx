@@ -92,6 +92,11 @@ const Home = () => {
 
   return (
     <div className="min-h-screen bg-neutral-50">
+      {/* Hero Banner Ad — Major Campaigns */}
+      <div className="max-w-7xl mx-auto px-4 pt-6">
+        <AdRender zone="HERO_BANNER" />
+      </div>
+
       {/* ═══════════════════════════════════════════════════════════════════════
           HERO SECTION - Guardian/BBC Style Grid Layout
       ═══════════════════════════════════════════════════════════════════════ */}
@@ -174,6 +179,7 @@ const Home = () => {
 
       {/* Ad Banner */}
       <div className="max-w-7xl mx-auto px-4 py-6">
+        <AdRender zone="LEADERBOARD" />
         <AdRender zone="HOME_BANNER" />
       </div>
 
@@ -364,7 +370,8 @@ const Home = () => {
               </div>
             </div>
 
-            {/* Sidebar Ad */}
+            {/* Sidebar Ads */}
+            <AdRender zone="SIDEBAR_SKYSCRAPER" />
             <AdRender zone="SIDEBAR" />
 
             {/* Quick Links / Categories */}

@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
-import { Loader2, Plus, Trash2, Edit2, Image, Video, Code, Layout, Upload, X } from 'lucide-react';
+import { Loader2, Plus, Trash2, Edit2, Image, Video, Code, Layout, Upload, X, Monitor, Columns, FileText, ArrowDown } from 'lucide-react';
 import adApi from '../../api/adApi';
 import api from '../../api/axios';
+import MediaEditorModal from '../../components/ads/MediaEditorModal';
 
 const AD_TYPES = [
   { value: 'DISPLAY_IMAGE', label: 'Display Image', icon: Image },
@@ -12,22 +13,117 @@ const AD_TYPES = [
   { value: 'INTERSTITIAL', label: 'Interstitial / Popup', icon: Layout }
 ];
 
-const ZONES = [
-  { value: 'HOME_BANNER', label: 'Home Banner' },
-  { value: 'SIDEBAR', label: 'Sidebar' },
-  { value: 'IN_ARTICLE', label: 'In Article' },
-  { value: 'IN_FEED', label: 'In Feed' },
-  { value: 'POPUP', label: 'Popup Overlay' }
-];
+// ── Zone definitions with size presets and behavior options ──
+const ZONE_CONFIG = {
+  LEADERBOARD: {
+    label: '🏆 Leaderboard Banner',
+    desc: 'Top horizontal ad below navbar — high visibility, premium placement',
+    sizes: ['728x90', '970x90'],
+    behaviors: ['STATIC', 'CAROUSEL'],
+    color: 'bg-amber-50 border-amber-200 text-amber-800'
+  },
+  HERO_BANNER: {
+    label: '🎯 Hero Banner',
+    desc: 'Above main headline — major campaigns, big brands',
+    sizes: ['970x250', '1200x300'],
+    behaviors: ['STATIC', 'SLIDING'],
+    color: 'bg-purple-50 border-purple-200 text-purple-800'
+  },
+  SIDEBAR_SKYSCRAPER: {
+    label: '📐 Sidebar Skyscraper',
+    desc: 'Right side vertical — persistent brand exposure',
+    sizes: ['300x600', '160x600'],
+    behaviors: ['STATIC', 'ROTATING', 'STICKY'],
+    color: 'bg-blue-50 border-blue-200 text-blue-800'
+  },
+  INLINE_ARTICLE_TOP: {
+    label: '📰 Inline Article — Top',
+    desc: 'Top of article content — high engagement',
+    sizes: ['728x90', '300x250'],
+    behaviors: ['STATIC', 'DYNAMIC'],
+    color: 'bg-green-50 border-green-200 text-green-800'
+  },
+  INLINE_ARTICLE_MID: {
+    label: '📰 Inline Article — Middle',
+    desc: 'Middle of article content — highest click-through',
+    sizes: ['728x90', '300x250'],
+    behaviors: ['STATIC', 'DYNAMIC'],
+    color: 'bg-green-50 border-green-200 text-green-800'
+  },
+  INLINE_ARTICLE_BOTTOM: {
+    label: '📰 Inline Article — Bottom',
+    desc: 'Bottom of article content — good engagement',
+    sizes: ['728x90', '300x250'],
+    behaviors: ['STATIC', 'DYNAMIC'],
+    color: 'bg-green-50 border-green-200 text-green-800'
+  },
+  FOOTER_BANNER: {
+    label: '🔻 Footer Banner',
+    desc: 'Bottom of page — lower-cost, extra monetization',
+    sizes: ['728x90'],
+    behaviors: ['STATIC'],
+    color: 'bg-gray-50 border-gray-200 text-gray-800'
+  },
+  // Legacy zones (still supported)
+  HOME_BANNER: {
+    label: 'Home Banner (Legacy)',
+    desc: 'Top of home page',
+    sizes: ['728x90', '970x90'],
+    behaviors: ['STATIC'],
+    color: 'bg-neutral-50 border-neutral-200 text-neutral-600'
+  },
+  SIDEBAR: {
+    label: 'Sidebar (Legacy)',
+    desc: 'Right sidebar',
+    sizes: ['300x250', '300x600'],
+    behaviors: ['STATIC'],
+    color: 'bg-neutral-50 border-neutral-200 text-neutral-600'
+  },
+  IN_ARTICLE: {
+    label: 'In Article (Legacy)',
+    desc: 'Inside article content',
+    sizes: ['728x90', '300x250'],
+    behaviors: ['STATIC'],
+    color: 'bg-neutral-50 border-neutral-200 text-neutral-600'
+  },
+  IN_FEED: {
+    label: 'In Feed',
+    desc: 'Between news items',
+    sizes: ['300x250'],
+    behaviors: ['STATIC', 'DYNAMIC'],
+    color: 'bg-neutral-50 border-neutral-200 text-neutral-600'
+  },
+  POPUP: {
+    label: 'Popup Overlay',
+    desc: 'Full-screen overlay',
+    sizes: ['600x400', '800x600'],
+    behaviors: ['STATIC'],
+    color: 'bg-red-50 border-red-200 text-red-700'
+  }
+};
+
+const BEHAVIOR_LABELS = {
+  STATIC: 'Static',
+  CAROUSEL: 'Carousel (auto-rotate)',
+  SLIDING: 'Sliding (multi-campaign)',
+  ROTATING: 'Rotating (timed swap)',
+  STICKY: 'Sticky (follows scroll)',
+  DYNAMIC: 'Dynamic (per-article)'
+};
 
 // Backend base URL for serving uploaded files
 const BACKEND_URL = '';
 
 // Helper to get full URL for uploaded files
-const getFullUrl = (path) => {
+const getFullUrl = (path, transform = null) => {
     if (!path) return '';
     if (path.startsWith('http://') || path.startsWith('https://')) {
-        return path; // Already a full URL
+        // Cloudinary URL: inject transformation if present
+        if (transform && path.includes('/upload/')) {
+            const parts = path.split('/upload/');
+            return `${parts[0]}/upload/${transform}/${parts[1]}`;
+        }
+        return path;
     }
     return `${BACKEND_URL}${path}`; // Prepend backend URL
 };
@@ -40,14 +136,23 @@ const AdManagement = () => {
     const [submitting, setSubmitting] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [deleteModal, setDeleteModal] = useState({ show: false, adId: null });
+    const [filterZone, setFilterZone] = useState('ALL');
     const fileInputRef = useRef(null);
+
+    // Media Editor State
+    const [editorOpen, setEditorOpen] = useState(false);
+    const [editorFile, setEditorFile] = useState(null);
+    const [editorType, setEditorType] = useState('image'); // 'image' or 'video'
 
     const [formData, setFormData] = useState({
         title: '',
         adType: 'DISPLAY_IMAGE',
-        placementZone: 'SIDEBAR',
+        placementZone: 'LEADERBOARD',
+        adSize: '728x90',
+        adBehavior: 'STATIC',
         imageUrl: '',
         videoUrl: '',
+        mediaTransformation: '', // Store crop/trim params
         targetUrl: '',
         scriptContent: '',
         heading: '',
@@ -62,10 +167,21 @@ const AdManagement = () => {
         fetchAds();
     }, []);
 
+    // When zone changes, auto-select first available size and behavior
+    const handleZoneChange = (zone) => {
+        const config = ZONE_CONFIG[zone];
+        setFormData(prev => ({
+            ...prev,
+            placementZone: zone,
+            adSize: config?.sizes?.[0] || '',
+            adBehavior: config?.behaviors?.[0] || 'STATIC'
+        }));
+    };
+
     const fetchAds = async () => {
         setLoading(true);
         try {
-            const response = await adApi.getAllAds(0, 50);
+            const response = await adApi.getAllAds(0, 100);
             setAds(response.content || []);
         } catch (error) {
             console.error('Failed to load ads:', error);
@@ -75,14 +191,40 @@ const AdManagement = () => {
         }
     };
 
-    const handleFileUpload = async (e) => {
+    // 1. Intercept file selection -> Open Editor
+    const handleFileSelect = (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
 
+        // Determine type based on adType field
+        const isVideo = formData.adType === 'VIDEO';
+        const type = isVideo ? 'video' : 'image';
+
+        // Check compatibility
+        if (type === 'image' && !file.type.startsWith('image/')) {
+             toast.error('Please select an image file');
+             return;
+        }
+        if (type === 'video' && !file.type.startsWith('video/')) {
+             toast.error('Please select a video file');
+             return;
+        }
+
+        setEditorFile(file);
+        setEditorType(type);
+        setEditorOpen(true);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+    };
+
+    // 2. Editor Save -> Upload
+    const handleEditorSave = async (processedFile, transformString) => {
+        setEditorOpen(false);
+        setEditorFile(null);
         setUploading(true);
+
         try {
             const formDataUpload = new FormData();
-            formDataUpload.append('file', file);
+            formDataUpload.append('file', processedFile);
 
             const response = await api.post('/upload/ad-media', formDataUpload, {
                 headers: { 'Content-Type': 'multipart/form-data' }
@@ -91,18 +233,27 @@ const AdManagement = () => {
             const { url, type } = response.data;
             
             if (type === 'image') {
-                setFormData(prev => ({ ...prev, imageUrl: url }));
-                toast.success('Image uploaded successfully');
+                setFormData(prev => ({ 
+                    ...prev, 
+                    imageUrl: url, 
+                    videoUrl: '',
+                    mediaTransformation: '' // Images are physically cropped, so no transform needed
+                }));
+                toast.success('Image cropped & uploaded');
             } else if (type === 'video') {
-                setFormData(prev => ({ ...prev, videoUrl: url }));
-                toast.success('Video uploaded successfully');
+                setFormData(prev => ({ 
+                    ...prev, 
+                    videoUrl: url, 
+                    imageUrl: '',
+                    mediaTransformation: transformString // Videos use non-destructive edit params
+                }));
+                toast.success('Video uploaded & trim saved');
             }
         } catch (error) {
             console.error('Upload failed:', error);
             toast.error(error.response?.data?.error || 'Failed to upload file');
         } finally {
             setUploading(false);
-            if (fileInputRef.current) fileInputRef.current.value = '';
         }
     };
 
@@ -158,9 +309,12 @@ const AdManagement = () => {
         setFormData({
             title: '',
             adType: 'DISPLAY_IMAGE',
-            placementZone: 'SIDEBAR',
+            placementZone: 'LEADERBOARD',
+            adSize: '728x90',
+            adBehavior: 'STATIC',
             imageUrl: '',
             videoUrl: '',
+            mediaTransformation: '',
             targetUrl: '',
             scriptContent: '',
             heading: '',
@@ -177,9 +331,12 @@ const AdManagement = () => {
         setFormData({
             title: ad.title || '',
             adType: ad.adType || 'DISPLAY_IMAGE',
-            placementZone: ad.placementZone || 'SIDEBAR',
+            placementZone: ad.placementZone || 'LEADERBOARD',
+            adSize: ad.adSize || '',
+            adBehavior: ad.adBehavior || 'STATIC',
             imageUrl: ad.imageUrl || '',
             videoUrl: ad.videoUrl || '',
+            mediaTransformation: ad.mediaTransformation || '',
             targetUrl: ad.targetUrl || '',
             scriptContent: ad.scriptContent || '',
             heading: ad.heading || '',
@@ -199,10 +356,18 @@ const AdManagement = () => {
         return 'image/jpeg,image/png,image/gif,image/webp,image/bmp,image/tiff,image/svg+xml,image/heic,image/heif,image/apng';
     };
 
+    const currentZoneConfig = ZONE_CONFIG[formData.placementZone];
+
+    // Filter ads by zone
+    const filteredAds = filterZone === 'ALL' ? ads : ads.filter(a => a.placementZone === filterZone);
+
     return (
         <div className="p-6">
             <div className="flex justify-between items-center mb-6">
-                <h1 className="font-display font-bold text-2xl text-neutral-900">Ad Management</h1>
+                <div>
+                    <h1 className="font-display font-bold text-2xl text-neutral-900">Ad Management</h1>
+                    <p className="text-sm text-neutral-500 mt-1">{ads.length} ads total</p>
+                </div>
                 <button
                     onClick={() => {
                         resetForm();
@@ -219,7 +384,8 @@ const AdManagement = () => {
             {showForm && (
                 <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-lg mb-8">
                     <h2 className="text-xl font-bold mb-4">{editingAd ? 'Edit Ad' : 'Create New Ad'}</h2>
-                    <form onSubmit={handleSubmit} className="space-y-4">
+                    <form onSubmit={handleSubmit} className="space-y-5">
+                        {/* Row 1: Title + Status */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label className="block text-sm font-medium mb-1">Internal Title</label>
@@ -244,6 +410,7 @@ const AdManagement = () => {
                             </div>
                         </div>
 
+                        {/* Row 2: Ad Type + Placement Zone */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label className="block text-sm font-medium mb-1">Ad Type</label>
@@ -262,12 +429,83 @@ const AdManagement = () => {
                                 <select 
                                     className="w-full rounded border-neutral-300 px-3 py-2 border"
                                     value={formData.placementZone}
-                                    onChange={e => setFormData({...formData, placementZone: e.target.value})}
+                                    onChange={e => handleZoneChange(e.target.value)}
                                 >
-                                    {ZONES.map(z => (
-                                        <option key={z.value} value={z.value}>{z.label}</option>
-                                    ))}
+                                    <optgroup label="── Primary Zones ──">
+                                        <option value="LEADERBOARD">🏆 Leaderboard Banner</option>
+                                        <option value="HERO_BANNER">🎯 Hero Banner</option>
+                                        <option value="SIDEBAR_SKYSCRAPER">📐 Sidebar Skyscraper</option>
+                                        <option value="INLINE_ARTICLE_TOP">📰 Inline — Top of Article</option>
+                                        <option value="INLINE_ARTICLE_MID">📰 Inline — Middle of Article</option>
+                                        <option value="INLINE_ARTICLE_BOTTOM">📰 Inline — Bottom of Article</option>
+                                        <option value="FOOTER_BANNER">🔻 Footer Banner</option>
+                                    </optgroup>
+                                    <optgroup label="── Other Zones ──">
+                                        <option value="IN_FEED">In Feed</option>
+                                        <option value="POPUP">Popup Overlay</option>
+                                        <option value="HOME_BANNER">Home Banner (Legacy)</option>
+                                        <option value="SIDEBAR">Sidebar (Legacy)</option>
+                                        <option value="IN_ARTICLE">In Article (Legacy)</option>
+                                    </optgroup>
                                 </select>
+                            </div>
+                        </div>
+
+                        {/* Zone Info Card */}
+                        {currentZoneConfig && (
+                            <div className={`p-4 rounded-lg border ${currentZoneConfig.color}`}>
+                                <div className="flex items-start justify-between">
+                                    <div>
+                                        <p className="font-semibold text-sm">{currentZoneConfig.label}</p>
+                                        <p className="text-xs mt-0.5 opacity-80">{currentZoneConfig.desc}</p>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="text-xs font-mono font-bold">{formData.adSize || currentZoneConfig.sizes[0]}</p>
+                                        <p className="text-[10px] opacity-60 mt-0.5">{BEHAVIOR_LABELS[formData.adBehavior] || 'Static'}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Row 3: Size + Behavior */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium mb-1">Ad Size</label>
+                                <div className="flex gap-2 flex-wrap">
+                                    {(currentZoneConfig?.sizes || []).map(size => (
+                                        <button
+                                            type="button"
+                                            key={size}
+                                            onClick={() => setFormData({...formData, adSize: size})}
+                                            className={`px-3 py-1.5 rounded-lg border text-sm font-mono font-medium transition ${
+                                                formData.adSize === size 
+                                                    ? 'bg-primary-600 text-white border-primary-600 shadow-sm' 
+                                                    : 'bg-white text-neutral-700 border-neutral-300 hover:border-primary-400'
+                                            }`}
+                                        >
+                                            {size}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium mb-1">Behavior</label>
+                                <div className="flex gap-2 flex-wrap">
+                                    {(currentZoneConfig?.behaviors || ['STATIC']).map(b => (
+                                        <button
+                                            type="button"
+                                            key={b}
+                                            onClick={() => setFormData({...formData, adBehavior: b})}
+                                            className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition ${
+                                                formData.adBehavior === b 
+                                                    ? 'bg-primary-600 text-white border-primary-600 shadow-sm' 
+                                                    : 'bg-white text-neutral-700 border-neutral-300 hover:border-primary-400'
+                                            }`}
+                                        >
+                                            {BEHAVIOR_LABELS[b] || b}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
                         </div>
 
@@ -276,6 +514,11 @@ const AdManagement = () => {
                             <div className="space-y-3 p-4 bg-neutral-50 rounded-lg border border-dashed border-neutral-300">
                                 <label className="block text-sm font-medium">
                                     {formData.adType === 'VIDEO' ? 'Upload Video' : 'Upload Image'}
+                                    {formData.adSize && (
+                                        <span className="ml-2 text-xs text-neutral-400 font-mono">
+                                            Recommended: {formData.adSize}
+                                        </span>
+                                    )}
                                 </label>
                                 
                                 <div className="flex items-center gap-4">
@@ -283,7 +526,7 @@ const AdManagement = () => {
                                         ref={fileInputRef}
                                         type="file"
                                         accept={getAcceptedFileTypes()}
-                                        onChange={handleFileUpload}
+                                        onChange={handleFileSelect} // CHANGED: Points to local interception logic
                                         className="hidden"
                                         id="ad-file-upload"
                                     />
@@ -311,10 +554,10 @@ const AdManagement = () => {
                                 {/* Preview */}
                                 {formData.adType === 'VIDEO' && formData.videoUrl && (
                                     <div className="relative mt-2 inline-block">
-                                        <video src={getFullUrl(formData.videoUrl)} className="max-w-xs max-h-32 rounded border" controls />
+                                        <video src={getFullUrl(formData.videoUrl, formData.mediaTransformation)} className="max-w-xs max-h-32 rounded border" controls />
                                         <button
                                             type="button"
-                                            onClick={() => setFormData({...formData, videoUrl: ''})}
+                                            onClick={() => setFormData({...formData, videoUrl: '', mediaTransformation: ''})}
                                             className="absolute -top-2 -right-2 p-1 bg-red-500 text-white rounded-full"
                                         >
                                             <X className="w-3 h-3" />
@@ -323,6 +566,7 @@ const AdManagement = () => {
                                 )}
                                 {formData.adType !== 'VIDEO' && formData.imageUrl && (
                                     <div className="relative mt-2 inline-block">
+                                        {/* Images use processed URL, no need for transform param for preview as it's cropped */}
                                         <img src={getFullUrl(formData.imageUrl)} alt="Preview" className="max-w-xs max-h-32 rounded border object-cover" />
                                         <button
                                             type="button"
@@ -340,7 +584,7 @@ const AdManagement = () => {
                                     <input 
                                         type="text" 
                                         className="w-full rounded border-neutral-300 px-3 py-2 border text-sm"
-                                        placeholder={formData.adType === 'VIDEO' ? '/uploads/... or https://...' : '/uploads/... or https://...'}
+                                        placeholder="/uploads/... or https://res.cloudinary.com/..."
                                         value={formData.adType === 'VIDEO' ? formData.videoUrl : formData.imageUrl}
                                         onChange={e => setFormData({
                                             ...formData, 
@@ -351,6 +595,7 @@ const AdManagement = () => {
                             </div>
                         )}
 
+                        {/* ... rest of the form ... */}
                         {/* SCRIPT for Programmatic */}
                         {formData.adType === 'DISPLAY_SCRIPT' && (
                             <div>
@@ -439,23 +684,62 @@ const AdManagement = () => {
                 </div>
             )}
 
+            {/* FILTER BAR */}
+            <div className="flex gap-2 mb-4 flex-wrap">
+                <button
+                    onClick={() => setFilterZone('ALL')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                        filterZone === 'ALL' ? 'bg-primary-600 text-white' : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                    }`}
+                >
+                    All ({ads.length})
+                </button>
+                {Object.entries(ZONE_CONFIG).map(([key, cfg]) => {
+                    const count = ads.filter(a => a.placementZone === key).length;
+                    if (count === 0) return null;
+                    return (
+                        <button
+                            key={key}
+                            onClick={() => setFilterZone(key)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                                filterZone === key ? 'bg-primary-600 text-white' : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                            }`}
+                        >
+                            {cfg.label.replace(/[🏆🎯📐📰🔻]/g, '').trim()} ({count})
+                        </button>
+                    );
+                })}
+            </div>
+
             {/* AD LIST */}
             {loading ? (
                 <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-primary-600" /></div>
-            ) : ads.length === 0 ? (
+            ) : filteredAds.length === 0 ? (
                 <div className="text-center p-12 bg-neutral-50 rounded-xl border border-neutral-200">
-                    <p className="text-neutral-500">No ads created yet.</p>
+                    <p className="text-neutral-500">No ads {filterZone !== 'ALL' ? 'in this zone' : 'created yet'}.</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 gap-4">
-                    {ads.map(ad => (
+                    {filteredAds.map(ad => {
+                        const zoneInfo = ZONE_CONFIG[ad.placementZone];
+                        // Process URL with stored transformation for thumbnail if relevant
+                         const thumbUrl = ad.imageUrl 
+                            ? getFullUrl(ad.imageUrl) // Images don't have transform
+                            : ad.videoUrl 
+                                ? getFullUrl(ad.videoUrl, ad.mediaTransformation) // Videos do
+                                : '';
+                        
+                        return (
                          <div key={ad.id} className="bg-white p-4 rounded-lg border border-neutral-200 shadow-sm flex flex-col md:flex-row gap-4 justify-between items-center">
                             <div className="flex items-center gap-4 flex-1">
                                 <div className="w-16 h-16 bg-neutral-100 rounded flex items-center justify-center text-neutral-400 overflow-hidden flex-shrink-0">
                                     {ad.imageUrl ? (
-                                        <img src={getFullUrl(ad.imageUrl)} alt="" className="w-full h-full object-cover" />
+                                        <img src={thumbUrl} alt="" className="w-full h-full object-cover" />
                                     ) : ad.videoUrl ? (
-                                        <Video className="w-6 h-6" />
+                                        <div className="relative w-full h-full"> 
+                                           {/* Video Thumbnail using video tag for now, ideally poster image */}
+                                           <video src={thumbUrl} className="w-full h-full object-cover" />
+                                        </div>
                                     ) : (
                                         <Layout className="w-6 h-6" />
                                     )}
@@ -467,9 +751,12 @@ const AdManagement = () => {
                                             ad.status === 'ACTIVE' ? 'bg-green-100 text-green-700' : 'bg-neutral-100 text-neutral-600'
                                         }`}>{ad.status}</span>
                                     </div>
-                                    <div className="flex gap-4 text-xs text-neutral-500 flex-wrap">
-                                        <span>Type: {ad.adType}</span>
-                                        <span>Zone: {ad.placementZone}</span>
+                                    <div className="flex gap-3 text-xs text-neutral-500 flex-wrap">
+                                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${zoneInfo?.color || 'bg-neutral-50 text-neutral-500'}`}>
+                                            {zoneInfo?.label || ad.placementZone}
+                                        </span>
+                                        {ad.adSize && <span className="font-mono">{ad.adSize}</span>}
+                                        {ad.mediaTransformation && <span className="text-purple-600 font-mono text-[9px]">Edited</span>}
                                         <span>Views: {ad.views || 0}</span>
                                         <span>Clicks: {ad.clicks || 0}</span>
                                     </div>
@@ -484,7 +771,8 @@ const AdManagement = () => {
                                 </button>
                             </div>
                          </div>
-                    ))}
+                        );
+                    })}
                 </div>
             )}
 
@@ -517,6 +805,21 @@ const AdManagement = () => {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {/* MEDIA EDITOR MODAL */}
+            {editorOpen && editorFile && (
+                <MediaEditorModal
+                    file={editorFile}
+                    adSize={formData.adSize}
+                    type={editorType}
+                    onSave={handleEditorSave}
+                    onCancel={() => {
+                        setEditorOpen(false);
+                        setEditorFile(null);
+                        if (fileInputRef.current) fileInputRef.current.value = '';
+                    }}
+                />
             )}
         </div>
     );

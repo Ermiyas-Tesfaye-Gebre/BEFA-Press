@@ -1,0 +1,9 @@
+.\start_app.bat
+docker-compose up --build 
+docker-compose down docker-compose up --build
+docker-compose -f docker-compose.dev.yml up --build
+npx expo start --web -c
+
+email
+befapress@gmail.om
+password: qecahzpmazuzzudk

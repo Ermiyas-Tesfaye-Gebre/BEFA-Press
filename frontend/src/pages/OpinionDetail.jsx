@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { 
   Loader2, Clock, User, Eye,
@@ -8,6 +8,33 @@ import { analyticsApi } from '../api/analyticsApi';
 import { opinionApi } from '../api/opinionApi';
 import ShareExportPanel from '../components/common/ShareExportPanel';
 import CommentSection from '../components/comments/CommentSection';
+import AdRender from '../components/ads/AdRender';
+
+/**
+ * Splits opinion HTML content at approximately the midpoint paragraph
+ * and injects an INLINE_ARTICLE_MID ad between the two halves.
+ */
+const OpinionContentWithMidAd = ({ content }) => {
+  const { firstHalf, secondHalf } = useMemo(() => {
+    if (!content) return { firstHalf: '', secondHalf: '' };
+    const blockTagRegex = /<\/(p|h[1-6]|div|ul|ol|blockquote|figure|table)>/gi;
+    const matches = [...content.matchAll(blockTagRegex)];
+    if (matches.length < 4) return { firstHalf: content, secondHalf: '' };
+    const midIndex = Math.floor(matches.length / 2);
+    const splitPos = matches[midIndex].index + matches[midIndex][0].length;
+    return { firstHalf: content.slice(0, splitPos), secondHalf: content.slice(splitPos) };
+  }, [content]);
+
+  const cls = "prose prose-lg max-w-none";
+  if (!secondHalf) return <div className={cls} dangerouslySetInnerHTML={{ __html: firstHalf }} />;
+  return (
+    <>
+      <div className={cls} dangerouslySetInnerHTML={{ __html: firstHalf }} />
+      <div className="my-8 not-prose"><AdRender zone="INLINE_ARTICLE_MID" /></div>
+      <div className={cls} dangerouslySetInnerHTML={{ __html: secondHalf }} />
+    </>
+  );
+};
 
 const OpinionDetail = () => {
   const { slug, id } = useParams();
@@ -225,11 +252,19 @@ const OpinionDetail = () => {
                 />
               </div>
 
+              {/* Inline Article Top Ad */}
+              <div className="mb-6">
+                <AdRender zone="INLINE_ARTICLE_TOP" />
+              </div>
+
               {/* Content */}
-              <div 
-                className="prose prose-lg max-w-none"
-                dangerouslySetInnerHTML={{ __html: opinion.content }}
-              />
+              <OpinionContentWithMidAd content={opinion.content} />
+
+              {/* Inline Article Bottom Ad */}
+              <div className="mt-8">
+                <AdRender zone="INLINE_ARTICLE_BOTTOM" />
+                <AdRender zone="IN_ARTICLE" />
+              </div>
               </div>
             </div>
             {/* Comments Section */}
@@ -281,6 +316,10 @@ const OpinionDetail = () => {
               onExportWord={handleExportWord}
               title={opinion.title}
             />
+
+            {/* Sidebar Ads */}
+            <AdRender zone="SIDEBAR_SKYSCRAPER" />
+            <AdRender zone="SIDEBAR" />
           </div>
         </div>
       </article>

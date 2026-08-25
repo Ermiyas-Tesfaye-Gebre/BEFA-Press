@@ -126,6 +126,10 @@
     font-family: "Outfit", "Inter", sans-serif;
   }
 
+  .font-gothic {
+    font-family: "UnifrakturMaguntia", cursive;
+  }
+
   /* Improved link transitions */
   a {
     @apply transition-colors duration-200;

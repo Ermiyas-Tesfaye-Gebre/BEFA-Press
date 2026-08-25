@@ -12,13 +12,35 @@ const SocialMediaSettings = () => {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({ pending: 0, success: 0, failed: 0 });
   const [queue, setQueue] = useState([]);
+  const DEFAULT_MESSAGE_TEMPLATE = `🌍 Introducing BEFA Press – News & Opinions That Matter
+
+Stay informed. Stay inspired. Stay connected.
+
+BEFA Press is your trusted platform for:
+📰 Breaking News
+🗣️ Expert Opinions
+📊 In-Depth Analysis
+🌍 Local & Global Updates
+🎙️ Voices That Shape the Future
+
+Whether you're a professional, student, entrepreneur, or policy enthusiast, BEFA Press delivers reliable, insightful, and engaging content tailored for today's world.
+
+📱 Access anytime, anywhere
+💬 Share your thoughts and join the conversation
+🔔 Get real-time updates
+
+Follow BEFA Press today and be part of an informed community!
+
+#BEFAPress #News #Opinion #StayInformed #DigitalMedia #Ethiopia #GlobalNews`;
+
   const [telegramConfig, setTelegramConfig] = useState({
     botToken: '',
     channelId: '',
     channelUrl: '',
     enabled: true,
     shareNews: true,
-    shareOpinions: true
+    shareOpinions: true,
+    messageTemplate: ''
   });
   const [facebookConfig, setFacebookConfig] = useState({
     pageId: '',
@@ -26,7 +48,8 @@ const SocialMediaSettings = () => {
     channelUrl: '',
     enabled: false,
     shareNews: true,
-    shareOpinions: true
+    shareOpinions: true,
+    messageTemplate: ''
   });
   const [activePlatform, setActivePlatform] = useState('TELEGRAM');
   const [testingConnection, setTestingConnection] = useState(false);
@@ -45,32 +68,41 @@ const SocialMediaSettings = () => {
       setPlatforms(platformsRes);
       setStats(statsRes);
       
-      // Find Telegram config if exists
+      // Find Telegram config if exists and parse credentials
       const telegram = platformsRes.find(p => p.platform === 'TELEGRAM');
       if (telegram) {
-          // Note: Credentials are encrypted on backend and not returned fully. 
-          // We only get public info. If you want to edit, you overwrite. 
-          // Ideally backend might return masked token or we just leave empty for "unchanged".
-          // For now let's assume we just set what we have from local state or defaults.
+          let creds = {};
+          try {
+            if (telegram.credentials) creds = JSON.parse(telegram.credentials);
+          } catch (e) { /* credentials might be empty */ }
           setTelegramConfig(prev => ({
               ...prev,
+              botToken: creds.botToken || prev.botToken || '',
+              channelId: creds.channelId || prev.channelId || '',
               enabled: telegram.enabled,
               channelUrl: telegram.channelUrl || '',
               shareNews: telegram.shareNews,
-              shareOpinions: telegram.shareOpinions
+              shareOpinions: telegram.shareOpinions,
+              messageTemplate: telegram.messageTemplate || ''
           }));
       }
       
-      // Find Facebook config if exists
+      // Find Facebook config if exists and parse credentials
       const facebook = platformsRes.find(p => p.platform === 'FACEBOOK');
       if (facebook) {
+          let creds = {};
+          try {
+            if (facebook.credentials) creds = JSON.parse(facebook.credentials);
+          } catch (e) { /* credentials might be empty */ }
           setFacebookConfig(prev => ({
               ...prev,
+              pageId: creds.pageId || prev.pageId || '',
+              accessToken: creds.accessToken || prev.accessToken || '',
               enabled: facebook.enabled,
               channelUrl: facebook.channelUrl || '',
               shareNews: facebook.shareNews,
-              shareOpinions: facebook.shareOpinions
-              // PageId and Token are hidden/encrypted
+              shareOpinions: facebook.shareOpinions,
+              messageTemplate: facebook.messageTemplate || ''
           }));
       }
     } catch (error) {
@@ -145,9 +177,11 @@ const SocialMediaSettings = () => {
     }
   };
 
-  const sendTestMessage = async () => {
+  const sendTestMessage = async (platform) => {
       try {
-          await socialMediaApi.sendTestMessage("This is a manual test from BEFA Press Admin Panel.");
+          const config = platform === 'FACEBOOK' ? facebookConfig : telegramConfig;
+          const msg = config.messageTemplate || DEFAULT_MESSAGE_TEMPLATE;
+          await socialMediaApi.sendTestMessage(msg);
           toast.success("Test message sent to channel!");
       } catch(err) {
           toast.error("Failed to send test message");
@@ -345,7 +379,20 @@ const SocialMediaSettings = () => {
                             className="rounded text-blue-600"
                         /> Share Opinions
                     </label>
-                 </div>
+                  </div>
+
+                  {/* (3) Add message template textarea fields to Telegram config form */}
+                  <div>
+                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Test Message Template</label>
+                     <textarea 
+                       className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 text-sm"
+                       rows={6}
+                       value={telegramConfig.messageTemplate || DEFAULT_MESSAGE_TEMPLATE}
+                       onChange={e => setTelegramConfig({...telegramConfig, messageTemplate: e.target.value})}
+                       placeholder="Custom message template..."
+                     />
+                     <p className="text-xs text-gray-500 mt-1">This message is sent when you click "Send Test Msg"</p>
+                  </div>
 
                  <div className="pt-4 flex flex-col gap-3">
                     <button 
@@ -366,7 +413,7 @@ const SocialMediaSettings = () => {
                         </button>
                         <button 
                         type="button"
-                        onClick={sendTestMessage}
+                        onClick={() => sendTestMessage('TELEGRAM')}
                         className="w-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/30 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-medium py-2 px-4 rounded-lg text-sm flex items-center justify-center gap-2"
                         >
                             <FaPaperPlane /> Send Test Msg
@@ -437,7 +484,19 @@ const SocialMediaSettings = () => {
                                 className="rounded text-blue-600"
                             /> Share Opinions
                         </label>
-                     </div>
+                  </div>
+
+                  <div>
+                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Test Message Template</label>
+                     <textarea 
+                       className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 text-sm"
+                       rows={6}
+                       value={facebookConfig.messageTemplate || DEFAULT_MESSAGE_TEMPLATE}
+                       onChange={e => setFacebookConfig({...facebookConfig, messageTemplate: e.target.value})}
+                       placeholder="Custom message template..."
+                     />
+                     <p className="text-xs text-gray-500 mt-1">This message is sent when testing the Facebook connection</p>
+                  </div>
 
                      <div className="pt-4 flex flex-col gap-3">
                         <button 
@@ -447,7 +506,7 @@ const SocialMediaSettings = () => {
                            <FaCheck /> Save Configuration
                         </button>
                         
-                        <div className="grid grid-cols-1">
+                        <div className="grid grid-cols-2 gap-3">
                             <button 
                             type="button"
                             onClick={testFacebookConnection}
@@ -455,6 +514,13 @@ const SocialMediaSettings = () => {
                             className="w-full bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-white font-medium py-2 px-4 rounded-lg text-sm flex items-center justify-center gap-2"
                             >
                                 {testingConnection ? <FaSync className="animate-spin" /> : <FaSync />} Test Connection
+                            </button>
+                            <button 
+                            type="button"
+                            onClick={() => sendTestMessage('FACEBOOK')}
+                            className="w-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/30 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-medium py-2 px-4 rounded-lg text-sm flex items-center justify-center gap-2"
+                            >
+                                <FaPaperPlane /> Send Test Msg
                             </button>
                         </div>
                      </div>

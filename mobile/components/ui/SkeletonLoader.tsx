@@ -1,127 +1,213 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Animated, StyleSheet, ViewStyle } from 'react-native';
-import { colors } from '../../lib/design';
+import { View, Platform } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withTiming,
+  withDelay,
+  Easing,
+} from 'react-native-reanimated';
+import { useEffect } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 
-interface SkeletonLoaderProps {
-  width?: number | string;
-  height?: number;
+// Animated shimmer bar
+function ShimmerBlock({ width, height, borderRadius = 8, style = {} }: {
+  width: number | string;
+  height: number;
   borderRadius?: number;
-  style?: ViewStyle;
-}
-
-export function SkeletonLoader({ 
-  width = '100%', 
-  height = 20, 
-  borderRadius = 8,
-  style 
-}: SkeletonLoaderProps) {
-  const shimmerAnim = useRef(new Animated.Value(0)).current;
+  style?: any;
+}) {
+  const opacity = useSharedValue(0.3);
 
   useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(shimmerAnim, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(shimmerAnim, {
-          toValue: 0,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-      ])
+    opacity.value = withRepeat(
+      withTiming(1, { duration: 800, easing: Easing.inOut(Easing.ease) }),
+      -1,
+      true
     );
-    animation.start();
-    return () => animation.stop();
-  }, [shimmerAnim]);
+  }, []);
 
-  const opacity = shimmerAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.3, 0.7],
-  });
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+  }));
 
   return (
     <Animated.View
       style={[
-        styles.skeleton,
         {
-          width,
+          width: width as any,
           height,
           borderRadius,
-          opacity,
+          backgroundColor: '#e5e7eb',
+          overflow: 'hidden',
         },
         style,
+        animatedStyle,
       ]}
     />
   );
 }
 
-// Pre-configured skeleton variants
-export function SkeletonText({ lines = 1, style }: { lines?: number; style?: ViewStyle }) {
+// Hero card skeleton
+function HeroSkeleton() {
   return (
-    <View style={style}>
-      {Array.from({ length: lines }).map((_, i) => (
-        <SkeletonLoader
-          key={i}
-          width={i === lines - 1 ? '70%' : '100%'}
-          height={16}
-          style={{ marginBottom: i < lines - 1 ? 8 : 0 }}
-        />
-      ))}
-    </View>
-  );
-}
-
-export function SkeletonImage({ style }: { style?: ViewStyle }) {
-  return (
-    <SkeletonLoader
-      width="100%"
-      height={200}
-      borderRadius={12}
-      style={style}
-    />
-  );
-}
-
-export function SkeletonCard({ style }: { style?: ViewStyle }) {
-  return (
-    <View style={[styles.card, style]}>
-      <SkeletonImage style={{ marginBottom: 12 }} />
-      <SkeletonLoader width="30%" height={12} style={{ marginBottom: 8 }} />
-      <SkeletonText lines={2} />
-      <View style={styles.cardFooter}>
-        <SkeletonLoader width={80} height={12} />
-        <SkeletonLoader width={60} height={12} />
+    <View style={{
+      height: 260,
+      borderRadius: 24,
+      backgroundColor: '#e5e7eb',
+      overflow: 'hidden',
+      marginBottom: 20,
+    }}>
+      {/* Image area */}
+      <ShimmerBlock width="100%" height={260} borderRadius={0} />
+      {/* Overlay content */}
+      <View style={{
+        position: 'absolute',
+        bottom: 20,
+        left: 20,
+        right: 20,
+      }}>
+        <ShimmerBlock width={80} height={20} borderRadius={6} style={{ marginBottom: 10, backgroundColor: 'rgba(255,255,255,0.15)' }} />
+        <ShimmerBlock width="90%" height={18} borderRadius={4} style={{ marginBottom: 6, backgroundColor: 'rgba(255,255,255,0.15)' }} />
+        <ShimmerBlock width="60%" height={18} borderRadius={4} style={{ backgroundColor: 'rgba(255,255,255,0.15)' }} />
       </View>
     </View>
   );
 }
 
-export function SkeletonArticleList({ count = 3 }: { count?: number }) {
+// Compact card skeleton (sidebar/compact variant)
+function CompactSkeleton({ delay = 0 }: { delay?: number }) {
+  const opacity = useSharedValue(0.3);
+
+  useEffect(() => {
+    opacity.value = withDelay(
+      delay,
+      withRepeat(
+        withTiming(1, { duration: 800, easing: Easing.inOut(Easing.ease) }),
+        -1,
+        true
+      )
+    );
+  }, [delay]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+  }));
+
   return (
-    <View>
-      {Array.from({ length: count }).map((_, i) => (
-        <SkeletonCard key={i} style={{ marginBottom: 16 }} />
+    <Animated.View style={[{ flexDirection: 'row', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#f3f4f6' }, animatedStyle]}>
+      <View style={{ width: 100, height: 76, borderRadius: 14, backgroundColor: '#e5e7eb', marginRight: 14 }} />
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        <View style={{ width: 60, height: 10, borderRadius: 4, backgroundColor: '#e5e7eb', marginBottom: 8 }} />
+        <View style={{ width: '90%', height: 14, borderRadius: 4, backgroundColor: '#e5e7eb', marginBottom: 6 }} />
+        <View style={{ width: '60%', height: 14, borderRadius: 4, backgroundColor: '#e5e7eb', marginBottom: 6 }} />
+        <View style={{ width: 50, height: 10, borderRadius: 4, backgroundColor: '#e5e7eb' }} />
+      </View>
+    </Animated.View>
+  );
+}
+
+// Featured card skeleton
+function FeaturedSkeleton({ delay = 0 }: { delay?: number }) {
+  const opacity = useSharedValue(0.3);
+
+  useEffect(() => {
+    opacity.value = withDelay(
+      delay,
+      withRepeat(
+        withTiming(1, { duration: 800, easing: Easing.inOut(Easing.ease) }),
+        -1,
+        true
+      )
+    );
+  }, [delay]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+  }));
+
+  return (
+    <Animated.View style={[{
+      backgroundColor: '#fff',
+      borderRadius: 20,
+      overflow: 'hidden',
+      marginBottom: 16,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.04,
+      shadowRadius: 8,
+      elevation: 1,
+    }, animatedStyle]}>
+      <View style={{ width: '100%', height: 200, backgroundColor: '#e5e7eb' }} />
+      <View style={{ padding: 16 }}>
+        <View style={{ flexDirection: 'row', marginBottom: 10 }}>
+          <View style={{ width: 70, height: 18, borderRadius: 8, backgroundColor: '#e5e7eb', marginRight: 8 }} />
+          <View style={{ width: 50, height: 18, borderRadius: 8, backgroundColor: '#e5e7eb' }} />
+        </View>
+        <View style={{ width: '95%', height: 16, borderRadius: 4, backgroundColor: '#e5e7eb', marginBottom: 6 }} />
+        <View style={{ width: '75%', height: 16, borderRadius: 4, backgroundColor: '#e5e7eb', marginBottom: 8 }} />
+        <View style={{ width: '90%', height: 12, borderRadius: 4, backgroundColor: '#f3f4f6' }} />
+      </View>
+    </Animated.View>
+  );
+}
+
+// Section header skeleton
+function SectionHeaderSkeleton() {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
+      <View style={{ width: 4, height: 24, backgroundColor: '#e5e7eb', borderRadius: 2, marginRight: 10 }} />
+      <ShimmerBlock width={120} height={22} borderRadius={6} />
+    </View>
+  );
+}
+
+// Main SkeletonCard export (kept for backward compat)
+export function SkeletonCard({ style }: { style?: any }) {
+  return (
+    <View style={style}>
+      <FeaturedSkeleton />
+    </View>
+  );
+}
+
+// Full home screen skeleton
+export function HomeScreenSkeleton() {
+  return (
+    <View style={{ padding: 16 }}>
+      <HeroSkeleton />
+      <SectionHeaderSkeleton />
+      <CompactSkeleton delay={0} />
+      <CompactSkeleton delay={100} />
+      <CompactSkeleton delay={200} />
+      <View style={{ height: 20 }} />
+      <SectionHeaderSkeleton />
+      <FeaturedSkeleton delay={300} />
+      <FeaturedSkeleton delay={400} />
+    </View>
+  );
+}
+
+// Trending carousel skeleton
+export function TrendingCarouselSkeleton() {
+  return (
+    <View style={{ flexDirection: 'row', paddingHorizontal: 16, marginBottom: 28 }}>
+      {[0, 1].map((i) => (
+        <View
+          key={i}
+          style={{
+            width: 250,
+            height: 200,
+            borderRadius: 20,
+            backgroundColor: '#e5e7eb',
+            marginRight: 14,
+          }}
+        >
+          <ShimmerBlock width="100%" height={200} borderRadius={20} />
+        </View>
       ))}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  skeleton: {
-    backgroundColor: colors.gray[200],
-  },
-  card: {
-    backgroundColor: colors.gray[50],
-    borderRadius: 12,
-    padding: 12,
-  },
-  cardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 12,
-  },
-});
-
-export default SkeletonLoader;
+export default SkeletonCard;

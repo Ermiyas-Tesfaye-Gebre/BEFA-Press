@@ -1,8 +1,12 @@
-import { View, Text, TouchableOpacity, ScrollView, Modal, Pressable } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, Modal, Pressable, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, usePathname } from 'expo-router';
 import { useState, useEffect, createContext, useContext } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
+import Animated, { FadeIn, FadeInDown, useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/AuthContext';
 import { useTheme } from '../lib/ThemeContext';
@@ -11,7 +15,7 @@ import { useTheme } from '../lib/ThemeContext';
 interface LanguageContextType {
   language: 'am' | 'en';
   toggleLanguage: () => void;
-  t: (amharic: string, english: string) => string;
+  t: (amharic: string, english?: string) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType>({
@@ -29,7 +33,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     setLanguage(prev => prev === 'am' ? 'en' : 'am');
   };
 
-  const t = (amharic: string, english: string) => {
+  const t = (amharic: string, english?: string) => {
+    if (!english) return amharic;
     return language === 'am' ? amharic : english;
   };
 
@@ -51,43 +56,40 @@ interface Category {
   displayOrder: number;
 }
 
-// Category translations - supports multiple slugs and name matching
 const CATEGORY_TRANSLATIONS: Record<string, { am: string; en: string }> = {
   'politics': { am: 'ፖለቲካ', en: 'Politics' },
   'economy': { am: 'ኢኮኖሚ', en: 'Economy' },
-  'business': { am: 'ንግድ እና ኢንቨስትመንት', en: 'Business' },
+  'business': { am: 'ንግድ', en: 'Business' },
   'education': { am: 'ትምህርት', en: 'Education' },
   'sports': { am: 'ስፖርት', en: 'Sports' },
-  'technology': { am: 'ቴክኖሎጂ እና ፈጠራ', en: 'Technology' },
-  'health': { am: 'ጤና እና የህዝብ ደህንነት', en: 'Health' },
-  'social-affairs': { am: 'ማህበራዊ ጉዳዮች', en: 'Social Affairs' },
+  'technology': { am: 'ቴክኖሎጂ', en: 'Technology' },
+  'health': { am: 'ጤና', en: 'Health' },
+  'social-affairs': { am: 'ማህበራዊ', en: 'Social' },
   'entertainment': { am: 'መዝናኛ', en: 'Entertainment' },
   'world': { am: 'ዓለም አቀፍ', en: 'World' },
   'science': { am: 'ሳይንስ', en: 'Science' },
-  // Multiple formats for breaking news
-  'breaking': { am: 'ሰበር ዜና', en: 'Breaking News' },
-  'breaking-news': { am: 'ሰበር ዜና', en: 'Breaking News' },
-  'breakingnews': { am: 'ሰበር ዜና', en: 'Breaking News' },
+  'breaking': { am: 'ሰበር ዜና', en: 'Breaking' },
+  'breaking-news': { am: 'ሰበር ዜና', en: 'Breaking' },
+  'breakingnews': { am: 'ሰበር ዜና', en: 'Breaking' },
 };
 
-// Name-based translations (for when slug doesn't match)
 const NAME_TRANSLATIONS: Record<string, { am: string; en: string }> = {
-  'Breaking News': { am: 'ሰበር ዜና', en: 'Breaking News' },
-  'breaking news': { am: 'ሰበር ዜና', en: 'Breaking News' },
+  'Breaking News': { am: 'ሰበር ዜና', en: 'Breaking' },
+  'breaking news': { am: 'ሰበር ዜና', en: 'Breaking' },
   'Politics': { am: 'ፖለቲካ', en: 'Politics' },
   'Economy': { am: 'ኢኮኖሚ', en: 'Economy' },
   'Education': { am: 'ትምህርት', en: 'Education' },
   'Sports': { am: 'ስፖርት', en: 'Sports' },
-  'Technology': { am: 'ቴክኖሎጂ እና ፈጠራ', en: 'Technology & Innovation' },
-  'Technology & Innovation': { am: 'ቴክኖሎጂ እና ፈጠራ', en: 'Technology & Innovation' },
-  'Health': { am: 'ጤና እና የህዝብ ደህንነት', en: 'Health & Public Welfare' },
-  'Health & Public Welfare': { am: 'ጤና እና የህዝብ ደህንነት', en: 'Health & Public Welfare' },
+  'Technology': { am: 'ቴክኖሎጂ', en: 'Technology' },
+  'Technology & Innovation': { am: 'ቴክኖሎጂ', en: 'Technology' },
+  'Health': { am: 'ጤና', en: 'Health' },
+  'Health & Public Welfare': { am: 'ጤና', en: 'Health' },
   'Entertainment': { am: 'መዝናኛ', en: 'Entertainment' },
   'World': { am: 'ዓለም አቀፍ', en: 'World' },
-  'Business': { am: 'ንግድ እና ኢንቨስትመንት', en: 'Business & Investment' },
-  'Business & Investment': { am: 'ንግድ እና ኢንቨስትመንት', en: 'Business & Investment' },
-  'Society & Social Affairs': { am: 'ማህበራዊ ጉዳዮች', en: 'Society & Social Affairs' },
-  'Social Affairs': { am: 'ማህበራዊ ጉዳዮች', en: 'Society & Social Affairs' },
+  'Business': { am: 'ንግድ', en: 'Business' },
+  'Business & Investment': { am: 'ንግድ', en: 'Business' },
+  'Society & Social Affairs': { am: 'ማህበራዊ', en: 'Social' },
+  'Social Affairs': { am: 'ማህበራዊ', en: 'Social' },
 };
 
 // Profile Dropdown Component
@@ -103,125 +105,91 @@ function ProfileDropdown() {
     router.push('/');
   };
 
-  const handleBookmarks = () => {
-    setShowDropdown(false);
-    router.push('/bookmarks');
-  };
-
-  const handleProfile = () => {
-    setShowDropdown(false);
-    // Navigate to profile page when implemented
-    // For now, just close the dropdown
-  };
-
-  const handleLogin = () => {
-    setShowDropdown(false);
-    router.push('/login');
-  };
-
-  const getThemeLabel = () => {
-    if (themeMode === 'system') return 'System';
-    if (themeMode === 'dark') return 'Dark';
-    return 'Light';
-  };
-
   return (
     <View>
-      <TouchableOpacity 
+      <TouchableOpacity
         onPress={() => setShowDropdown(true)}
-        className="w-10 h-10 items-center justify-center"
+        style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}
       >
         {isLoggedIn ? (
-          <View className="w-8 h-8 rounded-full bg-[#1E41EB] items-center justify-center">
-            <Text className="text-white font-bold text-sm">
+          <LinearGradient
+            colors={['#1E41EB', '#3b82f6']}
+            style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>
               {user?.fullName?.charAt(0)?.toUpperCase() || 'U'}
             </Text>
-          </View>
+          </LinearGradient>
         ) : (
-          <Ionicons name="person-circle-outline" size={26} color={isDark ? "#ffffff" : "#1E41EB"} />
+          <Ionicons name="person-circle-outline" size={26} color="#1E41EB" />
         )}
       </TouchableOpacity>
 
-      {/* Dropdown Modal */}
       <Modal
         visible={showDropdown}
         transparent
         animationType="fade"
         onRequestClose={() => setShowDropdown(false)}
       >
-        <Pressable 
+        <Pressable
           onPress={() => setShowDropdown(false)}
-          className="flex-1 bg-black/30"
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.3)' }}
         >
-          <View className={`absolute right-4 top-24 rounded-xl shadow-xl overflow-hidden min-w-[200px] ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
+          <Animated.View
+            entering={FadeInDown.duration(200)}
+            style={{
+              position: 'absolute',
+              right: 16,
+              top: 100,
+              backgroundColor: '#fff',
+              borderRadius: 20,
+              overflow: 'hidden',
+              minWidth: 220,
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 8 },
+              shadowOpacity: 0.12,
+              shadowRadius: 20,
+              elevation: 10,
+            }}
+          >
             {/* User Info */}
-            <View className={`px-4 py-3 border-b ${isDark ? 'bg-gray-900 border-gray-700' : 'bg-gray-50 border-gray-100'}`}>
-              <Text className={`font-bold text-base ${isDark ? 'text-white' : 'text-gray-900'}`}>
+            <LinearGradient
+              colors={['#f8fafc', '#f1f5f9']}
+              style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#f3f4f6' }}
+            >
+              <Text style={{ fontWeight: '700', fontSize: 15, color: '#111827' }}>
                 {isLoggedIn ? (user?.fullName || 'User') : 'Guest'}
               </Text>
               {isLoggedIn && user?.email && (
-                <Text className={`text-xs mt-0.5 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{user.email}</Text>
+                <Text style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>{user.email}</Text>
               )}
-            </View>
+            </LinearGradient>
 
-            {/* Menu Items */}
             {isLoggedIn ? (
               <>
-                <TouchableOpacity 
-                  onPress={handleProfile}
-                  className={`flex-row items-center px-4 py-3 border-b ${isDark ? 'border-gray-700' : 'border-gray-50'}`}
-                >
-                  <Ionicons name="person-outline" size={20} color={isDark ? "#9ca3af" : "#4b5563"} />
-                  <Text className={`ml-3 ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>ፕሮፋይል</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity 
-                  onPress={handleBookmarks}
-                  className={`flex-row items-center px-4 py-3 border-b ${isDark ? 'border-gray-700' : 'border-gray-50'}`}
-                >
-                  <Ionicons name="bookmark-outline" size={20} color={isDark ? "#9ca3af" : "#4b5563"} />
-                  <Text className={`ml-3 ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>የተቀመጡ ዜናዎች</Text>
-                </TouchableOpacity>
+                <DropdownItem icon="bookmark-outline" label="Saved Articles" onPress={() => { setShowDropdown(false); router.push('/bookmarks'); }} />
+                <DropdownItem icon={themeMode === 'dark' ? 'moon' : 'sunny'} label={`Theme: ${themeMode}`} onPress={toggleTheme} />
+                <DropdownItem icon="log-out-outline" label="Sign Out" onPress={handleLogout} danger />
               </>
             ) : (
-              <TouchableOpacity 
-                onPress={handleLogin}
-                className={`flex-row items-center px-4 py-3 border-b ${isDark ? 'border-gray-700' : 'border-gray-50'}`}
-              >
-                <Ionicons name="log-in-outline" size={20} color="#1E41EB" />
-                <Text className={`ml-3 ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>ግባ / ተመዝገብ</Text>
-              </TouchableOpacity>
+              <DropdownItem icon="log-in-outline" label="Sign In" onPress={() => { setShowDropdown(false); router.push('/login'); }} />
             )}
-
-            {/* Theme Toggle */}
-            <TouchableOpacity 
-              onPress={toggleTheme}
-              className={`flex-row items-center px-4 py-3 border-b ${isDark ? 'border-gray-700' : 'border-gray-50'}`}
-            >
-              <Ionicons 
-                name={themeMode === 'dark' ? "moon" : themeMode === 'light' ? "sunny" : "settings-outline"} 
-                size={20} 
-                color={isDark ? "#9ca3af" : "#4b5563"} 
-              />
-              <View className="flex-1 ml-3 flex-row justify-between items-center">
-                <Text className={isDark ? 'text-gray-200' : 'text-gray-700'}>Theme</Text>
-                <Text className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>{getThemeLabel()}</Text>
-              </View>
-            </TouchableOpacity>
-
-            {isLoggedIn && (
-              <TouchableOpacity 
-                onPress={handleLogout}
-                className="flex-row items-center px-4 py-3"
-              >
-                <Ionicons name="log-out-outline" size={20} color="#ef4444" />
-                <Text className="text-red-500 ml-3">ውጣ</Text>
-              </TouchableOpacity>
-            )}
-          </View>
+          </Animated.View>
         </Pressable>
       </Modal>
     </View>
+  );
+}
+
+function DropdownItem({ icon, label, onPress, danger }: { icon: any; label: string; onPress: () => void; danger?: boolean }) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: '#f8f8f8' }}
+    >
+      <Ionicons name={icon} size={18} color={danger ? '#ef4444' : '#6b7280'} />
+      <Text style={{ marginLeft: 12, fontSize: 14, fontWeight: '500', color: danger ? '#ef4444' : '#374151' }}>{label}</Text>
+    </TouchableOpacity>
   );
 }
 
@@ -233,13 +201,12 @@ export function Header({ showBack = false }: HeaderProps) {
   const [categories, setCategories] = useState<Category[]>([]);
   const { language, toggleLanguage, t } = useLanguage();
 
-  // Fetch categories from API
   useEffect(() => {
     const fetchCategories = async () => {
       try {
         const response = await api.getCategories();
         const data = response.data || [];
-        const sorted = [...data].sort((a: Category, b: Category) => 
+        const sorted = [...data].sort((a: Category, b: Category) =>
           (a.displayOrder || 0) - (b.displayOrder || 0)
         );
         setCategories(sorted);
@@ -258,34 +225,21 @@ export function Header({ showBack = false }: HeaderProps) {
     return pathname.startsWith(path);
   };
 
-  // Improved getCategoryLabel - checks slug first, then name
   const getCategoryLabel = (category: Category) => {
-    // Try slug lookup first (normalize to lowercase)
     const slugKey = category.slug?.toLowerCase();
     let trans = CATEGORY_TRANSLATIONS[slugKey];
-    
-    // If no match by slug, try by name
-    if (!trans) {
-      trans = NAME_TRANSLATIONS[category.name];
-    }
-    
-    // If found translation, return based on language
-    if (trans) {
-      return language === 'am' ? trans.am : trans.en;
-    }
-    
-    // Fallback to category name from API
+    if (!trans) trans = NAME_TRANSLATIONS[category.name];
+    if (trans) return language === 'am' ? trans.am : trans.en;
     return category.name;
   };
 
-  // Get Ethiopian date
   const getEthiopianDate = () => {
     const today = new Date();
-    const options: Intl.DateTimeFormatOptions = { 
-      weekday: 'long', 
-      year: 'numeric', 
-      month: 'long', 
-      day: 'numeric' 
+    const options: Intl.DateTimeFormatOptions = {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
     };
     try {
       if (language === 'am') {
@@ -298,114 +252,156 @@ export function Header({ showBack = false }: HeaderProps) {
   };
 
   return (
-    <View style={{ paddingTop: insets.top }}>
-      {/* Ethiopian Edition & Date */}
-      <View className="bg-white px-4 py-2 flex-row items-center justify-center border-b border-gray-100">
-        <Ionicons name="globe-outline" size={14} color="#666" />
-        <Text className="text-gray-700 text-xs font-bold ml-2">
+    <View style={{ paddingTop: insets.top, backgroundColor: '#fff' }}>
+      {/* Date bar */}
+      <View style={{
+        paddingHorizontal: 16,
+        paddingVertical: 6,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderBottomWidth: 1,
+        borderBottomColor: '#f3f4f6',
+      }}>
+        <Ionicons name="globe-outline" size={12} color="#9ca3af" />
+        <Text style={{ color: '#6b7280', fontSize: 11, fontWeight: '600', marginLeft: 6 }}>
           {t('የኢትዮጵያ እትም', 'Ethiopian Edition')}
         </Text>
-        <Text className="text-gray-400 text-xs mx-2">|</Text>
-        <Text className="text-gray-700 text-xs font-bold">{getEthiopianDate()}</Text>
+        <Text style={{ color: '#d1d5db', fontSize: 11, marginHorizontal: 6 }}>|</Text>
+        <Text style={{ color: '#6b7280', fontSize: 11, fontWeight: '500' }}>{getEthiopianDate()}</Text>
       </View>
 
-      {/* Top Header - Logo Left, Controls Right */}
-      <View className="bg-white px-4 py-3 flex-row items-center justify-between border-b border-gray-100">
-        {/* Left Side - Back or Logo */}
-        <View className="flex-row items-center flex-1">
-          {showBack ? (
-            <TouchableOpacity 
+      {/* Logo + Controls */}
+      <View style={{
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        borderBottomWidth: 1,
+        borderBottomColor: '#f3f4f6',
+      }}>
+        {/* Left: Back or Logo */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+          {showBack && (
+            <TouchableOpacity
               onPress={() => router.back()}
-              className="w-10 h-10 items-center justify-center mr-2"
+              style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', marginRight: 8 }}
             >
-              <Ionicons name="arrow-back" size={24} color="#1E41EB" />
+              <Ionicons name="arrow-back" size={22} color="#1E41EB" />
             </TouchableOpacity>
-          ) : null}
-          
-          {/* Logo - BEFA PRESS (Left aligned) */}
-          <TouchableOpacity onPress={() => router.push('/')} className="flex-row items-center">
-            <View>
-              <Text className="text-2xl font-black tracking-tight text-gray-900">BEFA</Text>
-              <Text className="text-sm font-bold text-gray-900 -mt-1">
-                PRESS <Text className="text-[#e65100]">—</Text>
-              </Text>
-            </View>
+          )}
+          <TouchableOpacity onPress={() => router.push('/')} style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+            <Text style={{ fontSize: 24, fontWeight: '900', color: '#111827', letterSpacing: -0.5 }}>BEFA</Text>
+            <Text style={{ fontSize: 13, fontWeight: '800', color: '#111827', marginLeft: 4 }}>
+              PRESS
+            </Text>
+            <Text style={{ fontSize: 13, fontWeight: '900', color: '#e65100', marginLeft: 2 }}>—</Text>
           </TouchableOpacity>
         </View>
-        
-        {/* Right Side - Language Toggle & Search */}
-        <View className="flex-row items-center">
-          {/* Language Toggle Button */}
-          <TouchableOpacity 
-            onPress={toggleLanguage}
-            className="flex-row items-center bg-gray-100 rounded-full px-3 py-1.5 mr-3"
+
+        {/* Right: Controls */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          {/* Language Toggle Pill */}
+          <TouchableOpacity
+            onPress={() => {
+              if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              toggleLanguage();
+            }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: '#EEF2FF',
+              borderRadius: 20,
+              paddingHorizontal: 10,
+              paddingVertical: 6,
+              marginRight: 4,
+            }}
           >
-            <Ionicons name="swap-horizontal" size={16} color="#1E41EB" />
-            <Text className="text-sm font-semibold text-[#1E41EB] ml-1">
+            <Text style={{ fontSize: 12, fontWeight: '700', color: '#1E41EB' }}>
               {language === 'am' ? 'EN' : 'አማ'}
             </Text>
           </TouchableOpacity>
 
-          {/* Search */}
-          <TouchableOpacity 
+          <TouchableOpacity
             onPress={() => router.push('/search')}
-            className="w-10 h-10 items-center justify-center"
+            style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Ionicons name="search" size={22} color="#1E41EB" />
+            <Ionicons name="search" size={20} color="#374151" />
           </TouchableOpacity>
 
-          {/* Bookmarks */}
-          <TouchableOpacity 
+          <TouchableOpacity
             onPress={() => router.push('/bookmarks')}
-            className="w-10 h-10 items-center justify-center"
+            style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Ionicons name="bookmark-outline" size={22} color="#1E41EB" />
+            <Ionicons name="bookmark-outline" size={20} color="#374151" />
           </TouchableOpacity>
 
-          {/* Profile / Login with Dropdown */}
           <ProfileDropdown />
         </View>
       </View>
 
-      {/* Navigation Bar - Blue Background */}
-      <View className="bg-[#1E41EB] flex-row">
-        <ScrollView 
-          horizontal 
+      {/* Navigation Bar */}
+      <LinearGradient
+        colors={['#1E41EB', '#1a3acc']}
+        style={{ flexDirection: 'row' }}
+      >
+        <ScrollView
+          horizontal
           showsHorizontalScrollIndicator={false}
-          className="flex-1"
-          contentContainerStyle={{ paddingHorizontal: 4 }}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingHorizontal: 8 }}
         >
           {/* Home */}
           <TouchableOpacity
             onPress={() => router.push('/')}
-            className={`px-3 py-3 ${isActive('/') && pathname === '/' ? 'border-b-2 border-[#e65100]' : ''}`}
+            style={{
+              paddingHorizontal: 14,
+              paddingVertical: 10,
+              marginRight: 2,
+            }}
           >
-            <Text className={`text-sm font-medium ${isActive('/') && pathname === '/' ? 'text-[#e65100]' : 'text-white'}`}>
-              {t('ዋና ገጽ', 'Home')}
-            </Text>
+            {isActive('/') && pathname === '/' ? (
+              <View style={{ backgroundColor: 'rgba(230,81,0,0.9)', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 14 }}>
+                <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>{t('ዋና ገጽ', 'Home')}</Text>
+              </View>
+            ) : (
+              <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13, fontWeight: '500' }}>{t('ዋና ገጽ', 'Home')}</Text>
+            )}
           </TouchableOpacity>
 
           {/* Dynamic Categories */}
-          {mainCategories.map((category) => (
-            <TouchableOpacity
-              key={category.id}
-              onPress={() => router.push(`/category/${category.slug}` as any)}
-              className={`px-3 py-3 ${isActive(`/category/${category.slug}`) ? 'border-b-2 border-[#e65100]' : ''}`}
-            >
-              <Text className={`text-sm font-medium ${isActive(`/category/${category.slug}`) ? 'text-[#e65100]' : 'text-white'}`}>
-                {getCategoryLabel(category)}
-              </Text>
-            </TouchableOpacity>
-          ))}
+          {mainCategories.map((category) => {
+            const active = isActive(`/category/${category.slug}`);
+            return (
+              <TouchableOpacity
+                key={category.id}
+                onPress={() => router.push(`/category/${category.slug}` as any)}
+                style={{
+                  paddingHorizontal: 14,
+                  paddingVertical: 10,
+                  marginRight: 2,
+                }}
+              >
+                {active ? (
+                  <View style={{ backgroundColor: 'rgba(230,81,0,0.9)', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 14 }}>
+                    <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>{getCategoryLabel(category)}</Text>
+                  </View>
+                ) : (
+                  <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13, fontWeight: '500' }}>{getCategoryLabel(category)}</Text>
+                )}
+              </TouchableOpacity>
+            );
+          })}
 
           {/* More Dropdown */}
           {moreCategories.length > 0 && (
             <TouchableOpacity
               onPress={() => setShowMore(true)}
-              className="px-3 py-3 flex-row items-center"
+              style={{ paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center' }}
             >
-              <Text className="text-white text-sm font-medium">{t('ተጨማሪ', 'More')}</Text>
-              <Ionicons name="chevron-down" size={14} color="white" style={{ marginLeft: 4 }} />
+              <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13, fontWeight: '500' }}>{t('ተጨማሪ', 'More')}</Text>
+              <Ionicons name="chevron-down" size={14} color="rgba(255,255,255,0.7)" style={{ marginLeft: 4 }} />
             </TouchableOpacity>
           )}
         </ScrollView>
@@ -413,33 +409,54 @@ export function Header({ showBack = false }: HeaderProps) {
         {/* Opinion Button */}
         <TouchableOpacity
           onPress={() => router.push('/opinions')}
-          className={`px-4 py-3 ${pathname === '/opinions' ? 'bg-[#e65100]' : 'bg-[#0d1b4c]'}`}
+          style={{
+            paddingHorizontal: 16,
+            paddingVertical: 10,
+            backgroundColor: pathname === '/opinions' ? '#e65100' : 'rgba(0,0,0,0.15)',
+            borderTopLeftRadius: 16,
+            borderBottomLeftRadius: 16,
+          }}
         >
-          <Text className="text-white text-sm font-medium">{t('አስተያየት', 'Opinion')}</Text>
+          <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>{t('አስተያየት', 'Opinion')}</Text>
         </TouchableOpacity>
-      </View>
+      </LinearGradient>
 
-      {/* Dropdown Modal */}
+      {/* More Categories Modal */}
       <Modal
         visible={showMore}
         transparent
         animationType="fade"
         onRequestClose={() => setShowMore(false)}
       >
-        <Pressable 
-          className="flex-1 bg-black/50 items-center justify-center" 
+        <Pressable
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' }}
           onPress={() => setShowMore(false)}
         >
-          <View 
-            className="bg-white rounded-lg shadow-xl overflow-hidden mx-8"
-            style={{ minWidth: 280, maxWidth: 340 }}
+          <Animated.View
+            entering={FadeInDown.duration(250).springify()}
+            style={{
+              backgroundColor: '#fff',
+              borderRadius: 24,
+              overflow: 'hidden',
+              marginHorizontal: 32,
+              minWidth: 280,
+              maxWidth: 340,
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 12 },
+              shadowOpacity: 0.15,
+              shadowRadius: 24,
+              elevation: 12,
+            }}
           >
-            <View className="bg-gray-50 px-4 py-3 border-b border-gray-100">
-              <Text className="text-sm font-bold text-gray-500">
+            <LinearGradient
+              colors={['#1E41EB', '#3b82f6']}
+              style={{ paddingHorizontal: 20, paddingVertical: 14 }}
+            >
+              <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>
                 {t('ተጨማሪ ክፍሎች', 'More Sections')}
               </Text>
-            </View>
-            
+            </LinearGradient>
+
             {moreCategories.map((category, index) => (
               <TouchableOpacity
                 key={category.id}
@@ -447,14 +464,22 @@ export function Header({ showBack = false }: HeaderProps) {
                   setShowMore(false);
                   router.push(`/category/${category.slug}` as any);
                 }}
-                className={`px-4 py-4 ${index < moreCategories.length - 1 ? 'border-b border-gray-100' : ''}`}
+                style={{
+                  paddingHorizontal: 20,
+                  paddingVertical: 14,
+                  borderBottomWidth: index < moreCategories.length - 1 ? 1 : 0,
+                  borderBottomColor: '#f3f4f6',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                }}
               >
-                <Text className="text-gray-800 font-medium text-base">
+                <Text style={{ color: '#111827', fontWeight: '600', fontSize: 15, flex: 1 }}>
                   {getCategoryLabel(category)}
                 </Text>
+                <Ionicons name="arrow-forward" size={16} color="#d1d5db" />
               </TouchableOpacity>
             ))}
-          </View>
+          </Animated.View>
         </Pressable>
       </Modal>
     </View>

@@ -1,14 +1,32 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import adApi from '../../api/adApi';
 import { ExternalLink } from 'lucide-react';
 
 // Backend base URL
 const BACKEND_URL = '';
 
-const getFullUrl = (path) => {
+const getFullUrl = (path, transform = null) => {
     if (!path) return '';
-    if (path.startsWith('http')) return path;
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+        // Cloudinary URL: inject transformation if present
+        if (transform && path.includes('/upload/')) {
+            const parts = path.split('/upload/');
+             // avoid double slashes if transform has them, though usually it's comma sep
+            return `${parts[0]}/upload/${transform}/${parts[1]}`;
+        }
+        return path;
+    }
     return `${BACKEND_URL}${path}`;
+};
+
+// Parse "WxH" size string into { width, height }
+const parseSize = (adSize) => {
+    if (!adSize) return null;
+    const parts = adSize.split('x');
+    if (parts.length === 2) {
+        return { width: parseInt(parts[0], 10), height: parseInt(parts[1], 10) };
+    }
+    return null;
 };
 
 const AdRender = ({ zone, className = "" }) => {
@@ -32,8 +50,35 @@ const AdRender = ({ zone, className = "" }) => {
     }
   };
 
-  if (loading) return null; // Or a placeholder if desired
+  if (loading) return null;
   if (!ad) return null;
+
+  const size = parseSize(ad.adSize);
+  const behavior = ad.adBehavior || 'STATIC';
+  const isSticky = behavior === 'STICKY';
+  // Use processed URLs
+  const imageUrl = getFullUrl(ad.imageUrl, ad.mediaTransformation);
+  const videoUrl = getFullUrl(ad.videoUrl, ad.mediaTransformation);
+
+
+  // Container style based on ad dimensions
+  const containerStyle = {};
+  if (size) {
+    containerStyle.maxWidth = `${size.width}px`;
+    containerStyle.aspectRatio = `${size.width} / ${size.height}`;
+  }
+
+  // Sticky wrapper for sidebar skyscraper
+  const StickyWrapper = ({ children }) => {
+    if (isSticky) {
+      return (
+        <div style={{ position: 'sticky', top: '80px', zIndex: 10 }}>
+          {children}
+        </div>
+      );
+    }
+    return <>{children}</>;
+  };
 
   // === RENDER BASED ON TYPE ===
 
@@ -57,8 +102,8 @@ const AdRender = ({ zone, className = "" }) => {
                       onClick={handleClick}
                       className="block overflow-hidden rounded-lg"
                   >
-                        {ad.imageUrl ? (
-                            <img src={getFullUrl(ad.imageUrl)} alt={ad.title} className="w-full h-auto object-contain max-h-[80vh]" />
+                        {imageUrl ? (
+                            <img src={imageUrl} alt={ad.title} className="w-full h-auto object-contain max-h-[80vh]" />
                         ) : (
                              <div className="p-8 text-center text-neutral-500">Ad Content</div>
                         )}
@@ -69,82 +114,86 @@ const AdRender = ({ zone, className = "" }) => {
       );
   }
 
-  // 2. DISPLAY IMAGE (Banner, Sidebar)
-  if (ad.adType === 'DISPLAY_IMAGE') {
-    return (
-      <div className={`relative group overflow-hidden ${className}`}>
-        <a 
-          href={ad.targetUrl} 
-          target="_blank" 
-          rel="noopener noreferrer"
-          onClick={handleClick}
-          className="block"
-        >
-          <img 
-            src={getFullUrl(ad.imageUrl)} 
-            alt={ad.title} 
-            className="w-full h-auto object-cover"
-          />
-          <div className="absolute top-0 right-0 bg-black/50 text-white text-[10px] px-1">Ad</div>
-        </a>
-      </div>
-    );
-  }
-
-  // 2. VIDEO AD
-  if (ad.adType === 'VIDEO') {
-    return (
-      <div className={`relative ${className}`}>
-         <video 
-            src={getFullUrl(ad.videoUrl)} 
-            controls 
-            className="w-full h-auto"
-            onPlay={handleClick} // Naive click/interact tracking
-         />
-         <div className="absolute top-0 right-0 bg-black/50 text-white text-[10px] px-1">Ad</div>
-      </div>
-    );
-  }
-
-  // 3. PROGRAMMATIC / SCRIPT (AdSense)
+  // 2. PROGRAMMATIC / SCRIPT (AdSense)
   if (ad.adType === 'DISPLAY_SCRIPT') {
     return (
-       <div className={`w-full overflow-hidden ${className}`}>
+       <div className={`w-full overflow-hidden ${className}`} style={containerStyle}>
            <div dangerouslySetInnerHTML={{ __html: ad.scriptContent }} />
        </div>
+    );
+  }
+
+  // 3. VIDEO AD
+  if (ad.adType === 'VIDEO') {
+    return (
+      <StickyWrapper>
+        <div className={`relative mx-auto ${className}`} style={containerStyle}>
+           <video 
+              src={videoUrl} 
+              controls 
+              autoPlay={false} // Avoid auto-playing multiple videos on page
+              muted
+              className="w-full h-full object-cover"
+              onPlay={handleClick}
+           />
+           <div className="absolute top-0 right-0 bg-black/50 text-white text-[10px] px-1">Ad</div>
+        </div>
+      </StickyWrapper>
     );
   }
 
   // 4. NATIVE AD (Styled to look like content)
   if (ad.adType === 'NATIVE') {
     return (
-      <a 
-        href={ad.targetUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={handleClick}
-        className={`flex gap-4 p-4 bg-neutral-50 border border-neutral-200 rounded-lg hover:bg-neutral-100 transition-colors ${className}`}
-      >
-        {ad.imageUrl && (
-            <img src={getFullUrl(ad.imageUrl)} alt={ad.heading} className="w-24 h-24 object-cover rounded shadow-sm flex-shrink-0" />
-        )}
-        <div className="flex-1">
-            <div className="flex justify-between items-start mb-1">
-                <span className="text-[10px] font-bold text-neutral-500 uppercase border border-neutral-300 px-1 rounded">Sponsored</span>
-            </div>
-            <h4 className="font-bold text-neutral-900 mb-1 leading-tight">{ad.heading}</h4>
-            <p className="text-sm text-neutral-600 line-clamp-2 mb-2">{ad.description}</p>
-            {ad.ctaText && (
-                <span className="text-xs font-bold text-primary-600 flex items-center gap-1">
-                    {ad.ctaText} <ExternalLink className="w-3 h-3" />
-                </span>
-            )}
-        </div>
-      </a>
+      <StickyWrapper>
+        <a 
+          href={ad.targetUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={handleClick}
+          className={`flex gap-4 p-4 bg-neutral-50 border border-neutral-200 rounded-lg hover:bg-neutral-100 transition-colors ${className}`}
+        >
+          {imageUrl && (
+              <img src={imageUrl} alt={ad.heading} className="w-24 h-24 object-cover rounded shadow-sm flex-shrink-0" />
+          )}
+          <div className="flex-1">
+              <div className="flex justify-between items-start mb-1">
+                  <span className="text-[10px] font-bold text-neutral-500 uppercase border border-neutral-300 px-1 rounded">Sponsored</span>
+              </div>
+              <h4 className="font-bold text-neutral-900 mb-1 leading-tight">{ad.heading}</h4>
+              <p className="text-sm text-neutral-600 line-clamp-2 mb-2">{ad.description}</p>
+              {ad.ctaText && (
+                  <span className="text-xs font-bold text-primary-600 flex items-center gap-1">
+                      {ad.ctaText} <ExternalLink className="w-3 h-3" />
+                  </span>
+              )}
+          </div>
+        </a>
+      </StickyWrapper>
     );
   }
 
-  return null;
+  // 5. DISPLAY IMAGE (default — banners, leaderboard, hero, sidebar, footer, inline)
+  return (
+    <StickyWrapper>
+      <div className={`relative group overflow-hidden mx-auto ${className}`} style={containerStyle}>
+        <a 
+          href={ad.targetUrl} 
+          target="_blank" 
+          rel="noopener noreferrer"
+          onClick={handleClick}
+          className="block w-full h-full"
+        >
+          <img 
+            src={imageUrl} 
+            alt={ad.title} 
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute top-0 right-0 bg-black/50 text-white text-[10px] px-1">Ad</div>
+        </a>
+      </div>
+    </StickyWrapper>
+  );
 };
 
 export default AdRender;

@@ -55,6 +55,7 @@ const ChatSidebar = ({ opinionId, isOpen, onClose, title }) => {
       // Mark messages as read when admin opens the chat
       try {
         await chatApi.markAsRead(roomData.id);
+        window.dispatchEvent(new Event('notifications-updated'));
       } catch (e) {
         console.error("Failed to mark as read", e);
       }

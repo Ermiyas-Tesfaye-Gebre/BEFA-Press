@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { 
   Loader2, Clock, User, Eye, Tag, Share2,
@@ -9,6 +9,62 @@ import { analyticsApi } from '../api/analyticsApi';
 import ShareExportPanel from '../components/common/ShareExportPanel';
 import CommentSection from '../components/comments/CommentSection';
 import AdRender from '../components/ads/AdRender';
+
+/**
+ * Splits article HTML at approximately the midpoint paragraph
+ * and injects an INLINE_ARTICLE_MID ad between the two halves.
+ */
+const ArticleContentWithMidAd = ({ content }) => {
+  const { firstHalf, secondHalf } = useMemo(() => {
+    if (!content) return { firstHalf: '', secondHalf: '' };
+
+    // Split by closing paragraph/heading/div/list tags to find a midpoint
+    const blockTagRegex = /<\/(p|h[1-6]|div|ul|ol|blockquote|figure|table)>/gi;
+    const matches = [...content.matchAll(blockTagRegex)];
+
+    if (matches.length < 4) {
+      // Too short to split — just render everything as one block
+      return { firstHalf: content, secondHalf: '' };
+    }
+
+    // Find the midpoint match index
+    const midIndex = Math.floor(matches.length / 2);
+    const splitPos = matches[midIndex].index + matches[midIndex][0].length;
+
+    return {
+      firstHalf: content.slice(0, splitPos),
+      secondHalf: content.slice(splitPos)
+    };
+  }, [content]);
+
+  const proseClasses = "prose prose-lg max-w-none prose-headings:font-serif prose-headings:text-neutral-900 prose-p:text-neutral-700 prose-p:leading-relaxed prose-a:text-blue-700 prose-a:no-underline hover:prose-a:underline prose-img:rounded-lg";
+
+  if (!secondHalf) {
+    return (
+      <div
+        className={proseClasses}
+        dangerouslySetInnerHTML={{ __html: firstHalf }}
+      />
+    );
+  }
+
+  return (
+    <>
+      <div
+        className={proseClasses}
+        dangerouslySetInnerHTML={{ __html: firstHalf }}
+      />
+      {/* Mid-Article Ad */}
+      <div className="my-8 not-prose">
+        <AdRender zone="INLINE_ARTICLE_MID" />
+      </div>
+      <div
+        className={proseClasses}
+        dangerouslySetInnerHTML={{ __html: secondHalf }}
+      />
+    </>
+  );
+};
 
 const NewsDetail = () => {
   const { slug } = useParams();
@@ -302,14 +358,17 @@ const NewsDetail = () => {
                   />
                 </div>
 
-                {/* Article Content */}
-                <div 
-                  className="prose prose-lg max-w-none prose-headings:font-serif prose-headings:text-neutral-900 prose-p:text-neutral-700 prose-p:leading-relaxed prose-a:text-blue-700 prose-a:no-underline hover:prose-a:underline prose-img:rounded-lg"
-                  dangerouslySetInnerHTML={{ __html: news.content }}
-                />
+                {/* Inline Article Top Ad */}
+                <div className="my-6">
+                  <AdRender zone="INLINE_ARTICLE_TOP" />
+                </div>
 
-                {/* In Article Ad */}
+                {/* Article Content — split at midpoint for mid-article ad */}
+                <ArticleContentWithMidAd content={news.content} />
+
+                {/* Inline Article Bottom Ad */}
                 <div className="my-8">
+                  <AdRender zone="INLINE_ARTICLE_BOTTOM" />
                   <AdRender zone="IN_ARTICLE" />
                 </div>
 
@@ -411,7 +470,8 @@ const NewsDetail = () => {
               </div>
             )}
 
-            {/* Sidebar Ad */}
+            {/* Sidebar Ads */}
+            <AdRender zone="SIDEBAR_SKYSCRAPER" />
             <AdRender zone="SIDEBAR" />
           </aside>
         </div>

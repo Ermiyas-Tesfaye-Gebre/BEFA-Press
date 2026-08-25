@@ -235,6 +235,7 @@ const OpinionPage = () => {
               </div>
             </div>
 
+            <AdRender zone="SIDEBAR_SKYSCRAPER" />
             <AdRender zone="SIDEBAR" />
           </aside>
         </div>

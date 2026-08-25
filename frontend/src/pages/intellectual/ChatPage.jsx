@@ -62,12 +62,12 @@ const ChatPage = () => {
     if (selectedRoom) {
       loadMessages(selectedRoom.id);
       connectWebSocket(selectedRoom.id);
-      // Mark messages as read when opening room
       chatApi.markAsRead(selectedRoom.id).then(() => {
         // Update the selected room's unread count immediately in local state
         setSelectedRoom(prev => prev ? { ...prev, unreadCount: 0 } : null);
         // Invalidate and refetch rooms to update unread counts across the list
         queryClient.invalidateQueries('my-chats');
+        window.dispatchEvent(new Event('notifications-updated'));
       }).catch(err => {
         console.error('Failed to mark as read:', err);
       });

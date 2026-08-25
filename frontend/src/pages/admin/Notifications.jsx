@@ -28,6 +28,7 @@ const Notifications = () => {
       setNotifications(prev => prev.map(n => 
         n.id === id ? { ...n, read: true } : n
       ));
+      window.dispatchEvent(new Event('notifications-updated'));
     } catch (error) {
       console.error('Failed to mark as read', error);
     }
@@ -37,6 +38,7 @@ const Notifications = () => {
     try {
       await dashboardApi.markAllAsRead();
       setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+      window.dispatchEvent(new Event('notifications-updated'));
     } catch (error) {
       console.error('Failed to mark all read', error);
     }

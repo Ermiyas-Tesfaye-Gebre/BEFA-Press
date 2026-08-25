@@ -293,6 +293,7 @@ const CategoryPage = () => {
 
             {/* Sidebar */}
             <aside className="col-span-12 lg:col-span-4 space-y-6">
+              <AdRender zone="SIDEBAR_SKYSCRAPER" />
               <AdRender zone="SIDEBAR" />
             </aside>
           </div>
