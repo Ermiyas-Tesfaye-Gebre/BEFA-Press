@@ -70,7 +70,8 @@ const ChatSidebar = ({ opinionId, isOpen, onClose, title }) => {
   };
 
   const connectWebSocket = (roomId) => {
-    const socket = new SockJS('/ws');
+    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '';
+    const socket = new SockJS(`${apiBaseUrl}/ws`);
     const client = new Client({
       webSocketFactory: () => socket,
       debug: (str) => {},

@@ -87,7 +87,8 @@ const ChatPage = () => {
 
   const connectWebSocket = (roomId) => {
     disconnectWebSocket();
-    const socket = new SockJS("/ws");
+    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '';
+    const socket = new SockJS(`${apiBaseUrl}/ws`);
     const client = new Client({
       webSocketFactory: () => socket,
       onConnect: () => {

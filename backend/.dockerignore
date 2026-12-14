@@ -1,0 +1,11 @@
+target/
+.idea/
+.mvn/wrapper/maven-wrapper.jar
+uploads/
+*.log
+*.txt
+*.ps1
+*.py
+*.csv
+*.json
+Dockerfile.dev

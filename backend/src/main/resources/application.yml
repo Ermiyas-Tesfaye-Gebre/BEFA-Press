@@ -52,7 +52,7 @@ spring:
 
 # Server Configuration
 server:
-  port: 9090
+  port: ${PORT:9090}
   servlet:
     context-path: /
     encoding:
@@ -73,7 +73,7 @@ otp:
 # Application Configuration
 app:
   cors:
-    allowed-origins: http://localhost:3000,http://localhost:5173
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
   upload:
     path: ${UPLOAD_PATH:./uploads}
   base-url: ${BASE_URL:http://localhost:9090}

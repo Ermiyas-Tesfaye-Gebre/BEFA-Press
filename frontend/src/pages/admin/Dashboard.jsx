@@ -60,7 +60,8 @@ const Dashboard = () => {
     fetchData();
 
     // WebSocket Connection
-    const socket = new SockJS('/ws');
+    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '';
+    const socket = new SockJS(`${apiBaseUrl}/ws`);
     const stompClient = new Client({
         webSocketFactory: () => socket,
         onConnect: () => {
