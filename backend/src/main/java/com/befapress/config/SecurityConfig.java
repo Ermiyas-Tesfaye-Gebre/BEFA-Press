@@ -44,6 +44,9 @@ public class SecurityConfig {
 
     // Public endpoints that don't require authentication
     private static final String[] PUBLIC_ENDPOINTS = {
+            "/health",
+            "/actuator/health",
+            "/actuator/health/**",
             "/api/v1/**", // Permitting all api/v1 endpoints for easy testing/Swagger UI accessibility
             "/api/v1/auth/**",
             "/api/v1/news/**",
