@@ -111,31 +111,58 @@ const Register = () => {
   const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
 
   const capture = async () => {
-    const imageSrc = webcamRef.current.getScreenshot();
+    const imageSrc = webcamRef.current?.getScreenshot();
     if (!imageSrc) return;
 
     setCapturedImage(imageSrc);
     setIsCapturing(true);
 
     try {
+      if (!modelsLoaded) {
+        throw new Error("Face recognition models are still loading. Please wait a moment and try again.");
+      }
+
+      // Extract 128-d face descriptor in the browser using already-loaded face-api.js models
+      const img = new Image();
+      img.src = imageSrc;
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = () => reject(new Error("Failed to process captured image."));
+      });
+
+      const detection = await faceapi
+        .detectSingleFace(img, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.35 }))
+        .withFaceLandmarks()
+        .withFaceDescriptor();
+
+      if (!detection?.descriptor) {
+        setCapturedImage(null);
+        setFaceDescriptor(null);
+        setFaceImage(null);
+        toast.error("No face detected. Please position your face clearly in the frame and try again.");
+        return;
+      }
+
+      const descriptorJson = JSON.stringify(Array.from(detection.descriptor));
+
       const res = await fetch(imageSrc);
       const blob = await res.blob();
       const file = new File([blob], "face_capture.jpg", { type: "image/jpeg" });
       const uploadData = new FormData();
       uploadData.append("file", file);
-      
+      uploadData.append("faceDescriptor", descriptorJson);
+
       const response = await axios.post("/api/v1/upload/face-verification", uploadData);
-      
-      // The backend returns both url and faceDescriptor (extracted via Python)
+
       setFaceImage(response.data.url);
-      setFaceDescriptor(response.data.faceDescriptor);
+      setFaceDescriptor(response.data.faceDescriptor || descriptorJson);
       toast.success("Face captured and verified!");
     } catch (error) {
       console.error("Face capture/verification failed", error);
       setCapturedImage(null);
       setFaceDescriptor(null);
       setFaceImage(null);
-      const errorMsg = error.response?.data?.error || error.response?.data?.message || "No face detected or image quality too low. Please try again.";
+      const errorMsg = error.response?.data?.error || error.response?.data?.message || error.message || "No face detected or image quality too low. Please try again.";
       toast.error(errorMsg);
     } finally {
       setIsCapturing(false);

@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import com.befapress.service.FaceVerificationService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @RestController
 @RequestMapping("/api/v1/upload")
@@ -25,6 +26,7 @@ public class FileUploadController {
     private final FileStorageService fileStorageService;
     private final CloudinaryService cloudinaryService;
     private final FaceVerificationService faceVerificationService;
+    private final ObjectMapper objectMapper;
 
     // Allowed MIME types for images and videos
     private static final String[] ALLOWED_IMAGE_TYPES = {
@@ -101,7 +103,9 @@ public class FileUploadController {
 
     @PostMapping("/face-verification")
     @Operation(summary = "Upload face verification image")
-    public ResponseEntity<?> uploadFaceVerification(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<?> uploadFaceVerification(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "faceDescriptor", required = false) String clientFaceDescriptor) {
         if (file.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("error", "File is empty"));
         }
@@ -124,12 +128,27 @@ public class FileUploadController {
             // Cache bytes once — avoids MultipartFile stream-consumption issues
             byte[] imageBytes = file.getBytes();
 
-            // Write to a temp file to run Python face verification
-            tempFile = java.nio.file.Files.createTempFile("face_verify_", ".jpg");
-            java.nio.file.Files.write(tempFile, imageBytes);
-
-            // Run face verification and get descriptor
-            String faceDescriptor = faceVerificationService.extractFaceDescriptor(tempFile);
+            String faceDescriptor;
+            if (clientFaceDescriptor != null && !clientFaceDescriptor.isBlank()) {
+                try {
+                    float[] parsed = objectMapper.readValue(clientFaceDescriptor, float[].class);
+                    if (parsed == null || parsed.length != 128) {
+                        throw new com.befapress.exception.BadRequestException(
+                                "Invalid face descriptor. Please try capturing again.");
+                    }
+                    faceDescriptor = clientFaceDescriptor;
+                } catch (com.befapress.exception.BadRequestException e) {
+                    throw e;
+                } catch (Exception e) {
+                    throw new com.befapress.exception.BadRequestException(
+                            "Invalid face descriptor format. Please try capturing again.");
+                }
+            } else {
+                // Fallback: write to temp file and run Python face verification
+                tempFile = java.nio.file.Files.createTempFile("face_verify_", ".jpg");
+                java.nio.file.Files.write(tempFile, imageBytes);
+                faceDescriptor = faceVerificationService.extractFaceDescriptor(tempFile);
+            }
 
             String filePath;
             String storageType;
