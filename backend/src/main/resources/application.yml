@@ -95,6 +95,11 @@ management:
   endpoint:
     health:
       show-details: never
+      probes:
+        enabled: true
+  health:
+    mail:
+      enabled: false
 
 # Swagger/OpenAPI Configuration
 springdoc:
