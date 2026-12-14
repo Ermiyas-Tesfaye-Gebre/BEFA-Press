@@ -3,6 +3,7 @@ package com.befapress.service;
 import com.befapress.dto.request.ChangeRoleRequest;
 import com.befapress.dto.request.ChangeStatusRequest;
 import com.befapress.dto.request.CreateUserRequest;
+import com.befapress.dto.request.ReviewContributorRequest;
 import com.befapress.dto.request.UpdateUserRequest;
 import com.befapress.dto.response.MessageResponse;
 import com.befapress.dto.response.UserAdminResponse;
@@ -39,9 +40,10 @@ public class UserAdminService {
     private final AuditLogRepository auditLogRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final NationalIdStorageService nationalIdStorageService;
 
     private static final String SUPER_ADMIN_ROLE = "ROLE_SUPER_ADMIN";
-    private static final List<String> VALID_STATUSES = List.of("PENDING", "ACTIVE", "SUSPENDED", "LOCKED",
+    private static final List<String> VALID_STATUSES = List.of("PENDING", "ACTIVE", "REJECTED", "SUSPENDED", "LOCKED",
             "DEACTIVATED");
 
     private static final String INTELLECTUAL_ROLE = "ROLE_INTELLECTUAL";
@@ -76,14 +78,94 @@ public class UserAdminService {
     }
 
     // ================== LIST INTELLECTUALS ==================
-    public Page<UserAdminResponse> getIntellectuals(String statusFilter, Pageable pageable) {
+    public Page<UserAdminResponse> getIntellectuals(
+            String statusFilter,
+            String verificationStatusFilter,
+            Pageable pageable) {
         Page<User> users;
-        if (statusFilter != null) {
+        boolean hasStatus = statusFilter != null && !statusFilter.isBlank();
+        boolean hasVerification = verificationStatusFilter != null && !verificationStatusFilter.isBlank();
+
+        if (hasStatus && hasVerification) {
+            users = userRepository.findByRoleNameAndStatusAndVerificationStatusAndDeletedAtIsNull(
+                    INTELLECTUAL_ROLE, statusFilter, verificationStatusFilter, pageable);
+        } else if (hasVerification) {
+            users = userRepository.findByRoleNameAndVerificationStatusAndDeletedAtIsNull(
+                    INTELLECTUAL_ROLE, verificationStatusFilter, pageable);
+        } else if (hasStatus) {
             users = userRepository.findByRoleNameAndStatusAndDeletedAtIsNull(INTELLECTUAL_ROLE, statusFilter, pageable);
         } else {
             users = userRepository.findByRoleNameAndDeletedAtIsNull(INTELLECTUAL_ROLE, pageable);
         }
         return users.map(this::mapToResponse);
+    }
+
+    public long getPendingIntellectualCount() {
+        return userRepository.countByRoleNameAndVerificationStatusAndDeletedAtIsNull(
+                INTELLECTUAL_ROLE, "PENDING_REVIEW");
+    }
+
+    @Transactional(readOnly = true)
+    public NationalIdStorageService.LoadedDocument loadUserNationalId(Long userId) {
+        User user = userRepository.findByIdWithRole(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
+        return nationalIdStorageService.loadNationalId(user);
+    }
+
+    @Transactional
+    public UserAdminResponse reviewContributor(
+            Long userId,
+            ReviewContributorRequest request,
+            Long adminId,
+            String adminName) {
+        User user = userRepository.findByIdWithRole(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
+
+        if (user.getRole() == null || !INTELLECTUAL_ROLE.equals(user.getRole().getName())) {
+            throw new BadRequestException("Only contributor applications can be reviewed here.");
+        }
+
+        String action = request.getAction() != null ? request.getAction().trim().toUpperCase() : "";
+        if (!"APPROVE".equals(action) && !"REJECT".equals(action)) {
+            throw new BadRequestException("Invalid review action. Must be APPROVE or REJECT.");
+        }
+
+        if ("APPROVE".equals(action)) {
+            user.setStatus("ACTIVE");
+            user.setVerificationStatus("APPROVED");
+            user.setVerified(true);
+            user.setRejectionReason(null);
+            user.setReviewedBy(adminId);
+            user.setReviewedAt(LocalDateTime.now());
+            user.setLockedAt(null);
+            user.setFailedLoginAttempts(0);
+
+            user = userRepository.save(user);
+
+            logAction(adminId, adminName, user.getId(), user.getFullName(), "CONTRIBUTOR_APPROVED",
+                    "Contributor identity verified and approved.");
+            emailService.sendContributorApprovalEmail(user.getEmail(), user.getFullName());
+        } else {
+            String reason = request.getReason() != null ? request.getReason().trim() : "";
+            if (reason.isEmpty()) {
+                throw new BadRequestException("A clear rejection reason is required when rejecting an application.");
+            }
+
+            user.setStatus("REJECTED");
+            user.setVerificationStatus("REJECTED");
+            user.setVerified(false);
+            user.setRejectionReason(reason);
+            user.setReviewedBy(adminId);
+            user.setReviewedAt(LocalDateTime.now());
+
+            user = userRepository.save(user);
+
+            logAction(adminId, adminName, user.getId(), user.getFullName(), "CONTRIBUTOR_REJECTED",
+                    "Contributor identity rejected. Reason: " + reason);
+            emailService.sendContributorRejectionEmail(user.getEmail(), user.getFullName(), reason);
+        }
+
+        return mapToResponse(user);
     }
 
     public Page<UserAdminResponse> searchUsers(String query, Pageable pageable) {
@@ -355,6 +437,17 @@ public class UserAdminService {
                 .isVerified(user.isVerified())
                 .isEmailVerified(user.isEmailVerified())
                 .status(user.getStatus())
+                .verificationStatus(resolveVerificationStatus(user))
+                .rejectionReason(user.getRejectionReason())
+                .hasNationalId(user.getNationalIdPublicId() != null && !user.getNationalIdPublicId().isBlank())
+                .nationalIdOriginalName(user.getNationalIdOriginalName())
+                .nationalIdContentType(user.getNationalIdContentType())
+                .nationalIdFormat(user.getNationalIdFormat())
+                .nationalIdStorageType(user.getNationalIdStorageType())
+                .nationalIdUploadedAt(user.getNationalIdUploadedAt())
+                .reviewedBy(user.getReviewedBy())
+                .reviewedAt(user.getReviewedAt())
+                .resubmittedAt(user.getResubmittedAt())
                 .role(user.getRole() != null ? user.getRole().getName() : "ROLE_USER")
                 .departmentId(user.getDepartment() != null ? user.getDepartment().getId() : null)
                 .departmentName(user.getDepartment() != null ? user.getDepartment().getName() : null)
@@ -365,6 +458,16 @@ public class UserAdminService {
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
                 .build();
+    }
+
+    private String resolveVerificationStatus(User user) {
+        if (user.getVerificationStatus() != null && !user.getVerificationStatus().isBlank()) {
+            return user.getVerificationStatus();
+        }
+        if (user.getRole() != null && INTELLECTUAL_ROLE.equals(user.getRole().getName())) {
+            return user.isVerified() ? "APPROVED" : "PENDING_REVIEW";
+        }
+        return null;
     }
 
     private void logAction(Long adminId, String adminName, Long targetId, String targetName, String action,

@@ -71,6 +71,42 @@ public class User {
     @Column(name = "face_descriptor", columnDefinition = "TEXT")
     private String faceDescriptor;
 
+    @Column(name = "national_id_public_id", length = 500)
+    private String nationalIdPublicId;
+
+    @Column(name = "national_id_resource_type", length = 30)
+    private String nationalIdResourceType; // image or raw
+
+    @Column(name = "national_id_format", length = 20)
+    private String nationalIdFormat; // jpg, png, webp, pdf
+
+    @Column(name = "national_id_content_type", length = 100)
+    private String nationalIdContentType;
+
+    @Column(name = "national_id_original_name", length = 255)
+    private String nationalIdOriginalName;
+
+    @Column(name = "national_id_storage_type", length = 30)
+    private String nationalIdStorageType; // cloudinary_private or local_private
+
+    @Column(name = "national_id_uploaded_at")
+    private LocalDateTime nationalIdUploadedAt;
+
+    @Column(name = "verification_status", length = 30)
+    private String verificationStatus; // PENDING_REVIEW, APPROVED, REJECTED
+
+    @Column(name = "rejection_reason", columnDefinition = "TEXT")
+    private String rejectionReason;
+
+    @Column(name = "reviewed_by")
+    private Long reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private LocalDateTime reviewedAt;
+
+    @Column(name = "resubmitted_at")
+    private LocalDateTime resubmittedAt;
+
     @Column(name = "otp_method", length = 10)
     private String otpMethod; // SMS or EMAIL
 

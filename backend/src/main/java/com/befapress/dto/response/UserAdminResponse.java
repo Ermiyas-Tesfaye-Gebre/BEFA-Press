@@ -24,6 +24,17 @@ public class UserAdminResponse {
     private boolean isVerified;
     private boolean isEmailVerified;
     private String status;
+    private String verificationStatus;
+    private String rejectionReason;
+    private boolean hasNationalId;
+    private String nationalIdOriginalName;
+    private String nationalIdContentType;
+    private String nationalIdFormat;
+    private String nationalIdStorageType;
+    private LocalDateTime nationalIdUploadedAt;
+    private Long reviewedBy;
+    private LocalDateTime reviewedAt;
+    private LocalDateTime resubmittedAt;
     private String role;
     private String departmentName;
     private Long departmentId;

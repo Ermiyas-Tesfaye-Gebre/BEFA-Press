@@ -3,6 +3,7 @@ package com.befapress.controller;
 import com.befapress.dto.request.ChangeRoleRequest;
 import com.befapress.dto.request.ChangeStatusRequest;
 import com.befapress.dto.request.CreateUserRequest;
+import com.befapress.dto.request.ReviewContributorRequest;
 import com.befapress.dto.request.UpdateUserRequest;
 import com.befapress.dto.response.MessageResponse;
 import com.befapress.dto.response.UserAdminResponse;
@@ -51,11 +52,35 @@ public class UserAdminController {
 
     // ================== LIST INTELLECTUALS ==================
     @GetMapping("/intellectuals")
-    @Operation(summary = "List all intellectuals with optional status filter")
+    @Operation(summary = "List all intellectuals with optional status and verificationStatus filter")
     public ResponseEntity<Page<UserAdminResponse>> getIntellectuals(
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String verificationStatus,
             Pageable pageable) {
-        return ResponseEntity.ok(userAdminService.getIntellectuals(status, pageable));
+        return ResponseEntity.ok(userAdminService.getIntellectuals(status, verificationStatus, pageable));
+    }
+
+    @GetMapping("/intellectuals/pending-count")
+    @Operation(summary = "Get count of contributor applications pending review")
+    public ResponseEntity<java.util.Map<String, Long>> getPendingIntellectualCount() {
+        return ResponseEntity.ok(java.util.Map.of("pendingCount", userAdminService.getPendingIntellectualCount()));
+    }
+
+    @GetMapping("/{id}/national-id")
+    @Operation(summary = "Securely stream an applicant's uploaded National ID document for admin review")
+    public ResponseEntity<byte[]> getNationalIdDocument(@PathVariable Long id) {
+        return userAdminService.loadUserNationalId(id).toInlineResponseEntity();
+    }
+
+    @PostMapping("/{id}/review")
+    @Operation(summary = "Approve or reject a contributor identity verification application")
+    public ResponseEntity<UserAdminResponse> reviewContributor(
+            @PathVariable Long id,
+            @Valid @RequestBody ReviewContributorRequest request,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        Long adminId = getAdminId(userDetails);
+        String adminName = userDetails.getUsername();
+        return ResponseEntity.ok(userAdminService.reviewContributor(id, request, adminId, adminName));
     }
 
     @GetMapping("/search")

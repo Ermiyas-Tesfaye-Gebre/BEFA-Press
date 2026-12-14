@@ -1,19 +1,28 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Search } from 'lucide-react';
+import { Search, ShieldCheck, FileCheck } from 'lucide-react';
 import userAdminApi from '../../api/userAdminApi';
 import ConfirmationModal from '../../components/common/ConfirmationModal';
+import ContributorReviewModal from '../../components/admin/ContributorReviewModal';
 
-const UserManagement = () => {
-  const [activeTab, setActiveTab] = useState('system');
+const UserManagement = ({ initialTab = 'system', initialVerificationStatus = '' }) => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || initialTab);
   const [users, setUsers] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
   const [loginHistory, setLoginHistory] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
+  const [reviewingUser, setReviewingUser] = useState(null);
+  const [pendingReviewCount, setPendingReviewCount] = useState(0);
   const [departments, setDepartments] = useState([]);
-  const [filters, setFilters] = useState({ role: '', status: '' });
+  const [filters, setFilters] = useState({
+    role: '',
+    status: '',
+    verificationStatus: searchParams.get('verificationStatus') ?? initialVerificationStatus,
+  });
   const [searchTerm, setSearchTerm] = useState('');
   const [confirmModal, setConfirmModal] = useState({
     isOpen: false,
@@ -31,20 +40,37 @@ const UserManagement = () => {
 
 
   useEffect(() => {
+    const tabParam = searchParams.get('tab') || initialTab;
+    const verParam = searchParams.get('verificationStatus') ?? initialVerificationStatus;
+    setActiveTab(tabParam);
+    setFilters((prev) => ({ ...prev, verificationStatus: verParam }));
+  }, [searchParams, initialTab, initialVerificationStatus]);
+
+  useEffect(() => {
     fetchDepartments();
+    fetchPendingCount();
   }, []);
 
   useEffect(() => {
     if (activeTab === 'system') {
       fetchSystemUsers(filters.status || null);
     } else if (activeTab === 'intellectuals') {
-      fetchIntellectuals(filters.status || null);
+      fetchIntellectuals(filters.status || null, filters.verificationStatus || null);
     } else if (activeTab === 'activity') {
       fetchAuditLogs();
     } else if (activeTab === 'login') {
       fetchLoginHistory();
     }
   }, [activeTab, filters]);
+
+  const fetchPendingCount = async () => {
+    try {
+      const data = await userAdminApi.getPendingIntellectualCount();
+      setPendingReviewCount(data.pendingCount || 0);
+    } catch (error) {
+      console.error('Failed to fetch pending review count', error);
+    }
+  };
 
   const fetchDepartments = async () => {
     try {
@@ -70,11 +96,12 @@ const UserManagement = () => {
     }
   };
 
-  const fetchIntellectuals = async (status) => {
+  const fetchIntellectuals = async (status, verificationStatus) => {
     setLoading(true);
     try {
       const params = { size: 100 };
       if (status) params.status = status;
+      if (verificationStatus) params.verificationStatus = verificationStatus;
       const data = await userAdminApi.getIntellectuals(params);
       setUsers(data.content || []);
     } catch (error) {
@@ -111,10 +138,11 @@ const UserManagement = () => {
   };
 
   const refreshUserList = () => {
+    fetchPendingCount();
     if (activeTab === 'system') {
       fetchSystemUsers(filters.status);
     } else if (activeTab === 'intellectuals') {
-      fetchIntellectuals(filters.status);
+      fetchIntellectuals(filters.status, filters.verificationStatus);
     }
   };
 
@@ -208,14 +236,22 @@ const UserManagement = () => {
           {tabs.map(tab => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`py-4 px-1 border-b-2 font-medium text-sm ${
+              onClick={() => {
+                setActiveTab(tab.id);
+                setSearchParams(tab.id === 'system' ? {} : { tab: tab.id });
+              }}
+              className={`py-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 ${
                 activeTab === tab.id
                   ? 'border-primary-500 text-primary-600'
                   : 'border-transparent text-gray-500 hover:text-gray-700'
               }`}
             >
-              {tab.label}
+              <span>{tab.label}</span>
+              {tab.id === 'intellectuals' && pendingReviewCount > 0 && (
+                <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">
+                  {pendingReviewCount} pending
+                </span>
+              )}
             </button>
           ))}
         </nav>
@@ -258,6 +294,18 @@ const UserManagement = () => {
               <option key={s} value={s}>{s}</option>
             ))}
           </select>
+          {activeTab === 'intellectuals' && (
+            <select
+              value={filters.verificationStatus}
+              onChange={(e) => setFilters({ ...filters, verificationStatus: e.target.value })}
+              className="input w-56"
+            >
+              <option value="">All Verification States</option>
+              <option value="PENDING_REVIEW">Pending Review</option>
+              <option value="APPROVED">Approved</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
+          )}
         </div>
       )}
 
@@ -270,7 +318,9 @@ const UserManagement = () => {
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  {activeTab === 'intellectuals' ? 'Verification' : 'Role'}
+                </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Last Login</th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
@@ -304,9 +354,34 @@ const UserManagement = () => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{user.email}</td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 text-xs font-medium">
-                      {roles.find(r => r.name === user.role)?.label || user.role?.replace('ROLE_', '')}
-                    </span>
+                    {activeTab === 'intellectuals' ? (
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
+                            user.verificationStatus === 'APPROVED'
+                              ? 'bg-green-100 text-green-800'
+                              : user.verificationStatus === 'REJECTED'
+                              ? 'bg-red-100 text-red-800'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {user.verificationStatus === 'APPROVED'
+                            ? 'Approved'
+                            : user.verificationStatus === 'REJECTED'
+                            ? 'Rejected'
+                            : 'Pending Review'}
+                        </span>
+                        {user.hasNationalId && (
+                          <span className="text-xs text-blue-600 inline-flex items-center gap-1" title={user.nationalIdOriginalName || 'National ID attached'}>
+                            <FileCheck className="w-3.5 h-3.5" /> ID
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 text-xs font-medium">
+                        {roles.find(r => r.name === user.role)?.label || user.role?.replace('ROLE_', '')}
+                      </span>
+                    )}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <select
@@ -315,6 +390,7 @@ const UserManagement = () => {
                       className={`text-xs font-medium rounded-full px-3 py-1 border-0 cursor-pointer ${
                         user.status === 'ACTIVE' ? 'bg-green-100 text-green-800' :
                         user.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
+                        user.status === 'REJECTED' ? 'bg-red-100 text-red-800' :
                         user.status === 'SUSPENDED' ? 'bg-orange-100 text-orange-800' :
                         user.status === 'LOCKED' ? 'bg-red-100 text-red-800' :
                         'bg-gray-100 text-gray-800'
@@ -330,6 +406,15 @@ const UserManagement = () => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right">
                     <div className="flex justify-end gap-1">
+                      {activeTab === 'intellectuals' && (
+                        <button
+                          onClick={() => setReviewingUser(user)}
+                          className="px-2.5 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700 inline-flex items-center gap-1 font-medium"
+                          title="Review National ID & Approve/Reject"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5" /> Review ID
+                        </button>
+                      )}
                       {user.status === 'LOCKED' && (
                         <button
                           onClick={() => handleUnlock(user.id)}
@@ -456,6 +541,18 @@ const UserManagement = () => {
         isDanger={confirmModal.isDanger}
         confirmText={confirmModal.confirmText}
       />
+
+      {/* Contributor Review Modal */}
+      {reviewingUser && (
+        <ContributorReviewModal
+          applicant={reviewingUser}
+          onClose={() => setReviewingUser(null)}
+          onReviewed={() => {
+            setReviewingUser(null);
+            refreshUserList();
+          }}
+        />
+      )}
 
       {/* Add/Edit User Modal */}
       {showModal && (

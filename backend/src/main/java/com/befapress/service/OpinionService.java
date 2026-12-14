@@ -88,11 +88,21 @@ public class OpinionService {
         return mapToPageResponse(opinionPage);
     }
 
+    private void ensureVerifiedContributor(User author) {
+        if (author.getRole() != null
+                && "ROLE_INTELLECTUAL".equals(author.getRole().getName())
+                && (!author.isVerified() || !"ACTIVE".equals(author.getStatus()))) {
+            throw new BadRequestException(
+                    "Your contributor identity verification must be approved by an administrator before creating or submitting opinions.");
+        }
+    }
+
     // Intellectual methods (for opinion writers)
     @Transactional
     public OpinionResponse createOpinion(CreateOpinionRequest request, String authorEmail) {
         User author = userRepository.findByEmail(authorEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "email", authorEmail));
+        ensureVerifiedContributor(author);
 
         // Intellectuals can only create drafts or submit for pending review
         String status = request.getStatus();
@@ -149,6 +159,7 @@ public class OpinionService {
         if (!opinion.getAuthor().getEmail().equals(authorEmail)) {
             throw new BadRequestException("You can only edit your own opinions");
         }
+        ensureVerifiedContributor(opinion.getAuthor());
 
         // Can only edit if not published
         if ("PUBLISHED".equals(opinion.getStatus())) {
@@ -191,6 +202,7 @@ public class OpinionService {
         if (!opinion.getAuthor().getEmail().equals(authorEmail)) {
             throw new BadRequestException("You can only submit your own opinions");
         }
+        ensureVerifiedContributor(opinion.getAuthor());
 
         // Can only submit if DRAFT or REJECTED (?)
         // Assuming we allow re-submission
@@ -216,6 +228,7 @@ public class OpinionService {
         if (!opinion.getAuthor().getEmail().equals(authorEmail)) {
             throw new BadRequestException("You can only delete your own opinions");
         }
+        ensureVerifiedContributor(opinion.getAuthor());
 
         // Verify status (Can only delete DRAFT or REJECTED)
         if (!"DRAFT".equals(opinion.getStatus()) && !"REJECTED".equals(opinion.getStatus())) {

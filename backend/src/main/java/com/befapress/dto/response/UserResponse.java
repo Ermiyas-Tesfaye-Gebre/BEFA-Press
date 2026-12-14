@@ -22,6 +22,13 @@ public class UserResponse {
     private boolean isVerified;
     private boolean isEmailVerified;
     private String status;
+    private String verificationStatus;
+    private String rejectionReason;
+    private boolean hasNationalId;
+    private String nationalIdOriginalName;
+    private String nationalIdContentType;
+    private LocalDateTime reviewedAt;
+    private LocalDateTime resubmittedAt;
     private String role;
     private LocalDateTime lastLogin;
     private LocalDateTime createdAt;

@@ -2,6 +2,7 @@ package com.befapress.controller;
 
 import com.befapress.dto.request.*;
 import com.befapress.dto.response.AuthResponse;
+import com.befapress.dto.response.ContributorVerificationStatusResponse;
 import com.befapress.dto.response.MessageResponse;
 import com.befapress.dto.response.UserResponse;
 import com.befapress.service.AuthService;
@@ -9,7 +10,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
@@ -75,18 +78,59 @@ public class AuthController {
     }
 
     @GetMapping("/profile")
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Get current user profile")
     public ResponseEntity<UserResponse> getProfile(@AuthenticationPrincipal UserDetails userDetails) {
+        if (userDetails == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
         UserResponse response = authService.getProfile(userDetails.getUsername());
         return ResponseEntity.ok(response);
     }
 
     @PutMapping("/profile")
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Update current user profile")
     public ResponseEntity<UserResponse> updateProfile(
             @AuthenticationPrincipal UserDetails userDetails,
             @Valid @RequestBody UpdateProfileRequest request) {
+        if (userDetails == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
         UserResponse response = authService.updateProfile(userDetails.getUsername(), request);
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/verification-status")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Get contributor identity verification status and rejection details")
+    public ResponseEntity<ContributorVerificationStatusResponse> getVerificationStatus(
+            @AuthenticationPrincipal UserDetails userDetails) {
+        if (userDetails == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(authService.getVerificationStatus(userDetails.getUsername()));
+    }
+
+    @GetMapping("/national-id")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Securely stream the authenticated contributor's own National ID document")
+    public ResponseEntity<byte[]> getOwnNationalId(@AuthenticationPrincipal UserDetails userDetails) {
+        if (userDetails == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return authService.loadOwnNationalId(userDetails.getUsername()).toInlineResponseEntity();
+    }
+
+    @PutMapping("/resubmit-verification")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Update contributor identity details and re-upload National ID after rejection")
+    public ResponseEntity<ContributorVerificationStatusResponse> resubmitVerification(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @Valid @RequestBody ResubmitVerificationRequest request) {
+        if (userDetails == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(authService.resubmitVerification(userDetails.getUsername(), request));
     }
 }

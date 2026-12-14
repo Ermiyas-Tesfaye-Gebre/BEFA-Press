@@ -24,6 +24,9 @@ public class EmailService {
     @Value("${app.name:BEFA Press}")
     private String appName;
 
+    @Value("${app.frontend-url:http://localhost:3000}")
+    private String frontendUrl;
+
     @Async
     public void sendOtpEmail(String to, String name, String otp, String purpose) {
         try {
@@ -223,6 +226,94 @@ public class EmailService {
         } catch (MessagingException e) {
             log.error("Failed to send account deleted email to: {}", to, e);
         }
+    }
+
+    @Async
+    public void sendContributorSubmissionEmail(String to, String name, boolean isResubmission) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setFrom(fromEmail);
+            helper.setTo(to);
+            helper.setSubject(appName + (isResubmission
+                    ? " - Updated Identity Verification Received"
+                    : " - Contributor Application & ID Received"));
+
+            String verificationUrl = buildFrontendUrl("/contributor-verification");
+            String htmlContent = buildContributorSubmissionTemplate(
+                    escapeHtml(name), isResubmission, verificationUrl);
+            helper.setText(htmlContent, true);
+
+            mailSender.send(message);
+            log.info("Contributor submission confirmation email sent to: {}", to);
+        } catch (MessagingException e) {
+            log.error("Failed to send contributor submission email to: {}", to, e);
+        }
+    }
+
+    @Async
+    public void sendContributorApprovalEmail(String to, String name) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setFrom(fromEmail);
+            helper.setTo(to);
+            helper.setSubject(appName + " - Contributor Identity Approved!");
+
+            String writeUrl = buildFrontendUrl("/my-opinions/create");
+            String htmlContent = buildContributorApprovalTemplate(escapeHtml(name), writeUrl);
+            helper.setText(htmlContent, true);
+
+            mailSender.send(message);
+            log.info("Contributor approval email sent to: {}", to);
+        } catch (MessagingException e) {
+            log.error("Failed to send contributor approval email to: {}", to, e);
+        }
+    }
+
+    @Async
+    public void sendContributorRejectionEmail(String to, String name, String rejectionReason) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setFrom(fromEmail);
+            helper.setTo(to);
+            helper.setSubject(appName + " - Action Required: Contributor Verification Update");
+
+            String resubmitUrl = buildFrontendUrl("/contributor-verification");
+            String htmlContent = buildContributorRejectionTemplate(
+                    escapeHtml(name), escapeHtml(rejectionReason), resubmitUrl);
+            helper.setText(htmlContent, true);
+
+            mailSender.send(message);
+            log.info("Contributor rejection email sent to: {}", to);
+        } catch (MessagingException e) {
+            log.error("Failed to send contributor rejection email to: {}", to, e);
+        }
+    }
+
+    private String buildFrontendUrl(String path) {
+        String base = (frontendUrl != null && !frontendUrl.isBlank()) ? frontendUrl.trim() : "http://localhost:3000";
+        if (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        return base + path;
+    }
+
+    private String escapeHtml(String input) {
+        if (input == null) {
+            return "";
+        }
+        return input
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;")
+                .replace("\n", "<br/>");
     }
 
     private String buildOtpEmailTemplate(String name, String otp, String purpose) {
@@ -568,5 +659,133 @@ public class EmailService {
                 </html>
                 """
                 .formatted(name);
+    }
+
+    private String buildContributorSubmissionTemplate(String name, boolean isResubmission, String verificationUrl) {
+        String title = isResubmission
+                ? "Updated Verification Documents Received"
+                : "Contributor Application Received";
+        String intro = isResubmission
+                ? "Thank you for updating your identity details and re-uploading your National ID document. Your application has been placed back in our <strong>Pending Review</strong> queue."
+                : "Thank you for applying to become a BEFA Press contributor. We have securely received your National ID document and placed your application in our <strong>Pending Review</strong> queue.";
+        return """
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <style>
+                        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #1f2937; }
+                        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+                        .header { background: linear-gradient(to right, #1e3a8a, #16a34a); padding: 24px; text-align: center; border-radius: 8px 8px 0 0; }
+                        .header h1 { color: white; margin: 0; font-size: 22px; }
+                        .content { padding: 30px; background: #f9fafb; border: 1px solid #e5e7eb; border-top: none; }
+                        .status-pill { display: inline-block; background: #fef3c7; color: #92400e; padding: 6px 14px; border-radius: 999px; font-weight: 600; font-size: 13px; margin: 12px 0; }
+                        .btn { display: inline-block; background: #1e3a8a; color: #ffffff !important; padding: 12px 22px; text-decoration: none; border-radius: 6px; font-weight: 600; margin-top: 16px; }
+                        .footer { text-align: center; padding: 18px; color: #6b7280; font-size: 12px; }
+                    </style>
+                </head>
+                <body>
+                    <div class="container">
+                        <div class="header">
+                            <h1>BEFA Press Contributor Verification</h1>
+                        </div>
+                        <div class="content">
+                            <h2>Hello, %s!</h2>
+                            <p><strong>%s</strong></p>
+                            <div class="status-pill">Status: Pending Review</div>
+                            <p>%s</p>
+                            <p>Our editorial administrators will review your National ID and profile details shortly. You will receive an email as soon as a decision is made.</p>
+                            <a href="%s" class="btn">Check Verification Status</a>
+                        </div>
+                        <div class="footer">
+                            <p>&copy; BEFA Press - Breaking Ethiopian Facts &amp; Articles</p>
+                        </div>
+                    </div>
+                </body>
+                </html>
+                """
+                .formatted(name, title, intro, verificationUrl);
+    }
+
+    private String buildContributorApprovalTemplate(String name, String writeUrl) {
+        return """
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <style>
+                        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #1f2937; }
+                        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+                        .header { background: linear-gradient(to right, #16a34a, #1e3a8a); padding: 24px; text-align: center; border-radius: 8px 8px 0 0; }
+                        .header h1 { color: white; margin: 0; font-size: 22px; }
+                        .content { padding: 30px; background: #f9fafb; border: 1px solid #e5e7eb; border-top: none; }
+                        .success-box { background: #dcfce7; color: #166534; padding: 14px; border-radius: 6px; font-weight: 600; text-align: center; margin-bottom: 18px; }
+                        .btn { display: inline-block; background: #16a34a; color: #ffffff !important; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; margin-top: 16px; }
+                        .footer { text-align: center; padding: 18px; color: #6b7280; font-size: 12px; }
+                    </style>
+                </head>
+                <body>
+                    <div class="container">
+                        <div class="header">
+                            <h1>Welcome to BEFA Press!</h1>
+                        </div>
+                        <div class="content">
+                            <h2>Congratulations, %s!</h2>
+                            <div class="success-box">Your contributor identity has been verified and approved.</div>
+                            <p><strong>Next Steps:</strong></p>
+                            <ul>
+                                <li>Sign in to your contributor account</li>
+                                <li>Draft and submit opinion articles for publication</li>
+                                <li>Connect directly with our editorial team via Contributor Chat</li>
+                            </ul>
+                            <a href="%s" class="btn">Write Your First Opinion</a>
+                        </div>
+                        <div class="footer">
+                            <p>&copy; BEFA Press - Breaking Ethiopian Facts &amp; Articles</p>
+                        </div>
+                    </div>
+                </body>
+                </html>
+                """
+                .formatted(name, writeUrl);
+    }
+
+    private String buildContributorRejectionTemplate(String name, String rejectionReason, String resubmitUrl) {
+        return """
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <style>
+                        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #1f2937; }
+                        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+                        .header { background: linear-gradient(to right, #dc2626, #f59e0b); padding: 24px; text-align: center; border-radius: 8px 8px 0 0; }
+                        .header h1 { color: white; margin: 0; font-size: 22px; }
+                        .content { padding: 30px; background: #f9fafb; border: 1px solid #e5e7eb; border-top: none; }
+                        .reason-box { background: #fef2f2; border-left: 4px solid #dc2626; padding: 14px 16px; border-radius: 4px; color: #991b1b; margin: 16px 0; }
+                        .btn { display: inline-block; background: #1e3a8a; color: #ffffff !important; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; margin-top: 16px; }
+                        .footer { text-align: center; padding: 18px; color: #6b7280; font-size: 12px; }
+                    </style>
+                </head>
+                <body>
+                    <div class="container">
+                        <div class="header">
+                            <h1>Contributor Verification Update</h1>
+                        </div>
+                        <div class="content">
+                            <h2>Hello, %s,</h2>
+                            <p>Thank you for submitting your BEFA Press contributor application. After reviewing your details and National ID document, our review team could not approve your verification at this time.</p>
+                            <div class="reason-box">
+                                <strong>Admin Feedback:</strong><br/>
+                                %s
+                            </div>
+                            <p>You can update your identity details and upload a new National ID document using the button below. Once submitted, your application will automatically return to the Pending Review queue.</p>
+                            <a href="%s" class="btn">Update &amp; Resubmit Verification</a>
+                        </div>
+                        <div class="footer">
+                            <p>&copy; BEFA Press - Breaking Ethiopian Facts &amp; Articles</p>
+                        </div>
+                    </div>
+                </body>
+                </html>
+                """
+                .formatted(name, rejectionReason, resubmitUrl);
     }
 }

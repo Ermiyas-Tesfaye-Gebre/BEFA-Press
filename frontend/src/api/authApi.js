@@ -65,6 +65,36 @@ export const authApi = {
     const response = await api.put('/auth/profile', profileData);
     return response.data;
   },
+
+  // Upload National ID privately (JPG, PNG, WEBP, or PDF up to 10MB)
+  uploadNationalId: async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await api.post('/upload/national-id', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  },
+
+  // Get current contributor verification status & rejection feedback
+  getVerificationStatus: async () => {
+    const response = await api.get('/auth/verification-status');
+    return response.data;
+  },
+
+  // Fetch authenticated contributor's own National ID document securely as a Blob
+  fetchOwnNationalIdBlob: async () => {
+    const response = await api.get('/auth/national-id', {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  // Update contributor details and re-upload National ID after rejection
+  resubmitVerification: async (payload) => {
+    const response = await api.put('/auth/resubmit-verification', payload);
+    return response.data;
+  },
 };
 
 export default authApi;

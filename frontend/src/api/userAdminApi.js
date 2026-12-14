@@ -19,6 +19,26 @@ export const userAdminApi = {
     return response.data;
   },
 
+  // Count intellectuals pending identity review
+  getPendingIntellectualCount: async () => {
+    const response = await api.get('/admin/users/intellectuals/pending-count');
+    return response.data;
+  },
+
+  // Securely stream applicant's National ID document as a Blob
+  fetchUserNationalIdBlob: async (userId) => {
+    const response = await api.get(`/admin/users/${userId}/national-id`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  // Approve or reject a contributor identity application
+  reviewIntellectual: async (userId, action, reason = '') => {
+    const response = await api.post(`/admin/users/${userId}/review`, { action, reason });
+    return response.data;
+  },
+
   // Search users
   searchUsers: async (query, params = {}) => {
     const response = await api.get('/admin/users/search', { params: { query, ...params } });
@@ -124,7 +144,11 @@ export const userAdminApi = {
   },
 
   getStatuses: () => {
-    return ['PENDING', 'ACTIVE', 'SUSPENDED', 'LOCKED', 'DEACTIVATED'];
+    return ['PENDING', 'ACTIVE', 'REJECTED', 'SUSPENDED', 'LOCKED', 'DEACTIVATED'];
+  },
+
+  getVerificationStatuses: () => {
+    return ['PENDING_REVIEW', 'APPROVED', 'REJECTED'];
   }
 };
 

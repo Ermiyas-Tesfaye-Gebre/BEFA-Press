@@ -10,6 +10,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -86,6 +93,138 @@ public class CloudinaryService {
         String secureUrl = (String) uploadResult.get("secure_url");
         log.info("Uploaded file to Cloudinary: {} -> {}", file.getOriginalFilename(), secureUrl);
         return secureUrl;
+    }
+
+    /**
+     * Upload a sensitive identity document to Cloudinary using private delivery (not publicly accessible).
+     *
+     * @param file        The validated multipart file (JPG, PNG, WEBP, or PDF)
+     * @param subfolder   Subfolder within the default folder (e.g., "national-ids")
+     * @param contentType Validated MIME type
+     * @return Metadata map containing publicId, resourceType, format, bytes
+     */
+    public Map<String, Object> uploadPrivateDocument(MultipartFile file, String subfolder, String contentType)
+            throws IOException {
+        CloudinaryConfig config = configRepository.findFirstByOrderByIdAsc()
+                .orElseThrow(() -> new RuntimeException("Cloudinary is not configured"));
+
+        if (!Boolean.TRUE.equals(config.getEnabled())) {
+            throw new RuntimeException("Cloudinary is disabled");
+        }
+
+        Cloudinary cloudinary = buildCloudinary(config);
+
+        String folder = config.getDefaultFolder() != null && !config.getDefaultFolder().isBlank()
+                ? config.getDefaultFolder().trim()
+                : "befa-press";
+        if (subfolder != null && !subfolder.isBlank()) {
+            folder = folder + "/" + subfolder;
+        }
+
+        boolean isPdf = "application/pdf".equalsIgnoreCase(contentType);
+        String resourceType = isPdf ? "raw" : "image";
+
+        Map<String, Object> options = new HashMap<>();
+        options.put("folder", folder);
+        options.put("resource_type", resourceType);
+        options.put("type", "private");
+        options.put("use_filename", false);
+        options.put("unique_filename", true);
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> uploadResult = cloudinary.uploader().upload(file.getBytes(), options);
+
+        String publicId = (String) uploadResult.get("public_id");
+        String format = uploadResult.get("format") != null
+                ? String.valueOf(uploadResult.get("format"))
+                : (isPdf ? "pdf" : "");
+        Object bytes = uploadResult.get("bytes");
+
+        log.info("Uploaded private document to Cloudinary: publicId={}, resourceType={}, format={}",
+                publicId, resourceType, format);
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("publicId", publicId);
+        result.put("resourceType", resourceType);
+        result.put("format", format);
+        result.put("bytes", bytes);
+        return result;
+    }
+
+    /**
+     * Download a private Cloudinary document using a short-lived signed download URL.
+     */
+    public byte[] downloadPrivateDocument(String publicId, String resourceType, String format) throws Exception {
+        CloudinaryConfig config = configRepository.findFirstByOrderByIdAsc()
+                .orElseThrow(() -> new RuntimeException("Cloudinary is not configured"));
+
+        Cloudinary cloudinary = buildCloudinary(config);
+        String effectiveResourceType = (resourceType != null && !resourceType.isBlank()) ? resourceType : "image";
+        String effectiveFormat = "raw".equals(effectiveResourceType) ? "" : (format != null ? format : "");
+
+        String signedUrl = cloudinary.privateDownload(
+                publicId,
+                effectiveFormat,
+                ObjectUtils.asMap(
+                        "resource_type", effectiveResourceType,
+                        "expires_at", Instant.now().getEpochSecond() + 300));
+
+        HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(15))
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build();
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(signedUrl))
+                .timeout(Duration.ofSeconds(30))
+                .GET()
+                .build();
+        HttpResponse<byte[]> response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
+
+        if (response.statusCode() >= 200 && response.statusCode() < 300) {
+            return response.body();
+        }
+
+        // Fallback to signed private delivery URL
+        String fallbackUrl = cloudinary.url()
+                .resourceType(effectiveResourceType)
+                .type("private")
+                .signed(true)
+                .generate(publicId);
+        HttpRequest fallbackReq = HttpRequest.newBuilder()
+                .uri(URI.create(fallbackUrl))
+                .timeout(Duration.ofSeconds(30))
+                .GET()
+                .build();
+        HttpResponse<byte[]> fallbackResp = client.send(fallbackReq, HttpResponse.BodyHandlers.ofByteArray());
+        if (fallbackResp.statusCode() >= 200 && fallbackResp.statusCode() < 300) {
+            return fallbackResp.body();
+        }
+
+        throw new IOException("Failed to fetch private Cloudinary document (status " + response.statusCode() + ")");
+    }
+
+    /**
+     * Delete a private document from Cloudinary by publicId and resourceType.
+     */
+    public boolean deletePrivateDocument(String publicId, String resourceType) {
+        try {
+            CloudinaryConfig config = configRepository.findFirstByOrderByIdAsc()
+                    .orElseThrow(() -> new RuntimeException("Cloudinary is not configured"));
+            Cloudinary cloudinary = buildCloudinary(config);
+
+            String effectiveResourceType = (resourceType != null && !resourceType.isBlank()) ? resourceType : "image";
+            @SuppressWarnings("unchecked")
+            Map<String, Object> result = cloudinary.uploader().destroy(
+                    publicId,
+                    ObjectUtils.asMap(
+                            "resource_type", effectiveResourceType,
+                            "type", "private",
+                            "invalidate", true));
+            return "ok".equals(result.get("result"));
+        } catch (Exception e) {
+            log.warn("Failed to delete private Cloudinary document: {}", publicId, e);
+            return false;
+        }
     }
 
     /**

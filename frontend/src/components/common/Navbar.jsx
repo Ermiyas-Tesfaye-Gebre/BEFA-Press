@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from 'react-query';
-import { Menu, X, Search, User, LogOut, ChevronDown, Home, BookOpen, PenSquare, Settings, Bookmark, Globe, MessageSquare } from 'lucide-react';
+import { Menu, X, Search, User, LogOut, ChevronDown, Home, BookOpen, PenSquare, Settings, Bookmark, Globe, MessageSquare, Shield } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import categoryApi from '../../api/categoryApi';
@@ -143,29 +143,50 @@ const Navbar = () => {
                       {(user?.role === 'ROLE_INTELLECTUAL' || user?.role === 'INTELLECTUAL') && (
                         <div className="py-1 border-b border-neutral-100">
                           <Link
-                            to="/my-opinions"
+                            to="/contributor-verification"
                             onClick={() => setIsProfileDropdownOpen(false)}
-                            className="flex items-center px-4 py-2.5 text-sm text-neutral-700 hover:bg-blue-50 hover:text-blue-900"
+                            className="flex items-center justify-between px-4 py-2.5 text-sm text-neutral-700 hover:bg-blue-50 hover:text-blue-900"
                           >
-                            <BookOpen className="w-4 h-4 mr-3" />
-                            My Opinions
+                            <span className="flex items-center">
+                              <Shield className="w-4 h-4 mr-3" />
+                              Verification Status
+                            </span>
+                            {user?.verificationStatus === 'REJECTED' ? (
+                              <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-red-100 text-red-700 rounded-full">Action Needed</span>
+                            ) : !user?.isVerified ? (
+                              <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-amber-100 text-amber-800 rounded-full">Pending</span>
+                            ) : (
+                              <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-green-100 text-green-700 rounded-full">Verified</span>
+                            )}
                           </Link>
-                          <Link
-                            to="/my-opinions/create"
-                            onClick={() => setIsProfileDropdownOpen(false)}
-                            className="flex items-center px-4 py-2.5 text-sm text-neutral-700 hover:bg-blue-50 hover:text-blue-900"
-                          >
-                            <PenSquare className="w-4 h-4 mr-3" />
-                            Write New Opinion
-                          </Link>
-                          <Link
-                            to="/chat"
-                            onClick={() => setIsProfileDropdownOpen(false)}
-                            className="flex items-center px-4 py-2.5 text-sm text-neutral-700 hover:bg-blue-50 hover:text-blue-900"
-                          >
-                            <MessageSquare className="w-4 h-4 mr-3" />
-                            Chat with Admin
-                          </Link>
+                          {user?.isVerified && user?.status === 'ACTIVE' && (
+                            <>
+                              <Link
+                                to="/my-opinions"
+                                onClick={() => setIsProfileDropdownOpen(false)}
+                                className="flex items-center px-4 py-2.5 text-sm text-neutral-700 hover:bg-blue-50 hover:text-blue-900"
+                              >
+                                <BookOpen className="w-4 h-4 mr-3" />
+                                My Opinions
+                              </Link>
+                              <Link
+                                to="/my-opinions/create"
+                                onClick={() => setIsProfileDropdownOpen(false)}
+                                className="flex items-center px-4 py-2.5 text-sm text-neutral-700 hover:bg-blue-50 hover:text-blue-900"
+                              >
+                                <PenSquare className="w-4 h-4 mr-3" />
+                                Write New Opinion
+                              </Link>
+                              <Link
+                                to="/chat"
+                                onClick={() => setIsProfileDropdownOpen(false)}
+                                className="flex items-center px-4 py-2.5 text-sm text-neutral-700 hover:bg-blue-50 hover:text-blue-900"
+                              >
+                                <MessageSquare className="w-4 h-4 mr-3" />
+                                Chat with Admin
+                              </Link>
+                            </>
+                          )}
                         </div>
                       )}
 

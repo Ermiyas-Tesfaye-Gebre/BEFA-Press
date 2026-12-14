@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Mail, Lock, ArrowRight, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -13,15 +13,26 @@ const Login = () => {
   const [isLoading, setIsLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const fromPath = location.state?.from?.pathname;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
 
     try {
-      await login(email, password);
+      const data = await login(email, password);
       toast.success('Welcome back!');
-      navigate('/admin');
+      const u = data?.user;
+      if (fromPath) {
+        navigate(fromPath, { replace: true });
+      } else if (u?.role === 'ROLE_INTELLECTUAL' && (!u?.isVerified || u?.status !== 'ACTIVE')) {
+        navigate('/contributor-verification');
+      } else if (['ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_EDITOR'].includes(u?.role)) {
+        navigate('/admin');
+      } else {
+        navigate('/');
+      }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Login failed. Please check your credentials.');
     } finally {

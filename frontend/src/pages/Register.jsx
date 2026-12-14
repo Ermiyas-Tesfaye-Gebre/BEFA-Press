@@ -1,11 +1,9 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { User, Mail, Lock, Phone, Building, BookOpen, Camera, Check, Loader2, ArrowRight, Shield } from 'lucide-react';
+import { User, Mail, Lock, Phone, Building, BookOpen, Check, Loader2, ArrowRight, Shield, FileCheck } from 'lucide-react';
 import toast from "react-hot-toast";
-import Webcam from "react-webcam";
-import * as faceapi from "face-api.js";
-import axios from "axios";
+import NationalIdUploadField from "../components/auth/NationalIdUploadField";
 
 import { useTranslation } from 'react-i18next';
 
@@ -25,161 +23,32 @@ const Register = () => {
   });
 
   const [isLoading, setIsLoading] = useState(false);
-  const [modelsLoaded, setModelsLoaded] = useState(false);
-  const [faceDescriptor, setFaceDescriptor] = useState(null);
-  const [faceImage, setFaceImage] = useState(null);
-  const [capturedImage, setCapturedImage] = useState(null);
-  const [isCapturing, setIsCapturing] = useState(false);
-  const [cameraActive, setCameraActive] = useState(false);
+  const [nationalIdDoc, setNationalIdDoc] = useState(null);
+  const [isUploadingDoc, setIsUploadingDoc] = useState(false);
   const [step, setStep] = useState(1); // Multi-step form
 
-  const webcamRef = useRef(null);
-  const canvasRef = useRef(null);
-  const detectionInterval = useRef(null);
-  const latestDetectionRef = useRef(null);
   const { register } = useAuth();
   const navigate = useNavigate();
 
-  // Load Face API Models
-  useEffect(() => {
-    const loadModels = async () => {
-      try {
-        const MODEL_URL = "/models";
-        await Promise.all([
-          faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
-          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
-        ]);
-        setModelsLoaded(true);
-      } catch (err) {
-        console.error("Error loading face models", err);
-      }
-    };
-    loadModels();
-
-    const startDetection = () => {
-      detectionInterval.current = setInterval(async () => {
-        if (!webcamRef.current?.video || !canvasRef.current) return;
-
-        const video = webcamRef.current.video;
-        if (video.readyState === 4) {
-          const displaySize = { width: video.videoWidth, height: video.videoHeight };
-          faceapi.matchDimensions(canvasRef.current, displaySize);
-
-          const detections = await faceapi.detectSingleFace(
-            video,
-            new faceapi.SsdMobilenetv1Options({ minConfidence: 0.35 })
-          );
-
-          const canvas = canvasRef.current;
-          const ctx = canvas.getContext("2d");
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-          if (detections) {
-            const resizedDetections = faceapi.resizeResults(detections, displaySize);
-            const box = resizedDetections.box;
-            const faceWidthPercentage = (box.width / displaySize.width) * 100;
-            const isCloseEnough = faceWidthPercentage > 25;
-
-            const color = isCloseEnough ? "#22c55e" : "#ef4444";
-            const message = isCloseEnough ? "✓ Perfect!" : "Move Closer";
-
-            const centerX = box.x + box.width / 2;
-            const centerY = box.y + box.height / 2;
-            const radiusX = box.width * 0.6;
-            const radiusY = box.height * 0.8;
-
-            ctx.beginPath();
-            ctx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, 2 * Math.PI);
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = color;
-            ctx.stroke();
-
-            ctx.font = "bold 18px sans-serif";
-            ctx.fillStyle = color;
-            ctx.textAlign = "center";
-            ctx.fillText(message, centerX, box.y - 10);
-          }
-        }
-      }, 350);
-    };
-
-    if (modelsLoaded && cameraActive) startDetection();
-    return () => { if (detectionInterval.current) clearInterval(detectionInterval.current); };
-  }, [modelsLoaded, cameraActive]);
-
   const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
-
-  const capture = async () => {
-    const imageSrc = webcamRef.current?.getScreenshot();
-    if (!imageSrc) return;
-
-    setCapturedImage(imageSrc);
-    setIsCapturing(true);
-
-    try {
-      if (!modelsLoaded) {
-        throw new Error("Face recognition models are still loading. Please wait a moment and try again.");
-      }
-
-      // Extract 128-d face descriptor in the browser using already-loaded face-api.js models
-      const img = new Image();
-      img.src = imageSrc;
-      await new Promise((resolve, reject) => {
-        img.onload = resolve;
-        img.onerror = () => reject(new Error("Failed to process captured image."));
-      });
-
-      const detection = await faceapi
-        .detectSingleFace(img, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.35 }))
-        .withFaceLandmarks()
-        .withFaceDescriptor();
-
-      if (!detection?.descriptor) {
-        setCapturedImage(null);
-        setFaceDescriptor(null);
-        setFaceImage(null);
-        toast.error("No face detected. Please position your face clearly in the frame and try again.");
-        return;
-      }
-
-      const descriptorJson = JSON.stringify(Array.from(detection.descriptor));
-
-      const res = await fetch(imageSrc);
-      const blob = await res.blob();
-      const file = new File([blob], "face_capture.jpg", { type: "image/jpeg" });
-      const uploadData = new FormData();
-      uploadData.append("file", file);
-      uploadData.append("faceDescriptor", descriptorJson);
-
-      const response = await axios.post("/api/v1/upload/face-verification", uploadData);
-
-      setFaceImage(response.data.url);
-      setFaceDescriptor(response.data.faceDescriptor || descriptorJson);
-      toast.success("Face captured and verified!");
-    } catch (error) {
-      console.error("Face capture/verification failed", error);
-      setCapturedImage(null);
-      setFaceDescriptor(null);
-      setFaceImage(null);
-      const errorMsg = error.response?.data?.error || error.response?.data?.message || error.message || "No face detected or image quality too low. Please try again.";
-      toast.error(errorMsg);
-    } finally {
-      setIsCapturing(false);
-    }
-  };
-
-  const retake = () => { setCapturedImage(null); setFaceDescriptor(null); setFaceImage(null); };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (formData.password !== formData.confirmPassword) { toast.error("Passwords do not match"); return; }
-    if (!faceDescriptor || !faceImage) { toast.error("Please complete face verification"); return; }
+    if (!nationalIdDoc?.publicId) { toast.error("Please upload your National ID document"); return; }
 
     setIsLoading(true);
     try {
-      await register({ ...formData, faceDescriptor, faceImage });
-      toast.success("Registration successful! Please verify your account.");
+      await register({
+        ...formData,
+        nationalIdPublicId: nationalIdDoc.publicId,
+        nationalIdResourceType: nationalIdDoc.resourceType,
+        nationalIdFormat: nationalIdDoc.format,
+        nationalIdContentType: nationalIdDoc.contentType,
+        nationalIdOriginalName: nationalIdDoc.originalName,
+        nationalIdStorageType: nationalIdDoc.storageType,
+      });
+      toast.success("Application submitted! Please verify your OTP code.");
       navigate("/verify-otp", { state: { email: formData.email, phone: formData.phoneNumber, method: formData.otpMethod } });
     } catch (error) {
       console.error("Registration failed", error);
@@ -285,7 +154,7 @@ const Register = () => {
             <p className="text-neutral-500 text-center mb-8">
               {step === 1 && t('auth.registerSubtitle')}
               {step === 2 && "Tell us about your expertise"}
-              {step === 3 && "Verify your identity with a photo"}
+              {step === 3 && "Upload your National ID for verification"}
             </p>
 
             {/* Step 1: Basic Info */}
@@ -380,63 +249,33 @@ const Register = () => {
               </div>
             )}
 
-            {/* Step 3: Face Verification */}
+            {/* Step 3: National ID Document Verification */}
             {step === 3 && (
               <div className="space-y-6">
                 <div className="text-center">
                   <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Camera className="w-8 h-8 text-blue-600" />
+                    <FileCheck className="w-8 h-8 text-blue-600" />
                   </div>
-                  <p className="text-neutral-600 text-sm">Take a clear photo of your face for identity verification. This helps prevent duplicate accounts.</p>
+                  <p className="text-neutral-600 text-sm">
+                    Upload a clear photo or PDF scan of your National ID. Our editorial team will review your document before activating contributor publishing access.
+                  </p>
                 </div>
 
-                <div className="flex flex-col items-center">
-                  {!capturedImage ? (
-                    <div className="relative w-full max-w-sm aspect-[4/3] bg-neutral-900 rounded-xl overflow-hidden">
-                      {!cameraActive ? (
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <button type="button" onClick={() => setCameraActive(true)} className="px-6 py-3 bg-white text-neutral-900 font-semibold rounded-lg hover:bg-neutral-100 flex items-center gap-2">
-                            <Camera className="w-5 h-5" /> Start Camera
-                          </button>
-                        </div>
-                      ) : modelsLoaded ? (
-                        <>
-                          <Webcam audio={false} ref={webcamRef} screenshotFormat="image/jpeg" className="w-full h-full object-cover" videoConstraints={{ facingMode: "user" }} />
-                          <canvas ref={canvasRef} className="absolute top-0 left-0 w-full h-full" />
-                        </>
-                      ) : (
-                        <div className="absolute inset-0 flex items-center justify-center text-white">
-                          <Loader2 className="w-6 h-6 animate-spin mr-2" /> Loading camera...
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="relative w-full max-w-sm aspect-[4/3] bg-neutral-900 rounded-xl overflow-hidden">
-                      <img src={capturedImage} alt="Captured" className="w-full h-full object-cover" />
-                      {faceDescriptor && (
-                        <div className="absolute top-3 right-3 px-3 py-1.5 bg-green-500 text-white text-sm font-medium rounded-full flex items-center gap-1">
-                          <Check className="w-4 h-4" /> Verified
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="flex gap-3 mt-4">
-                    {!capturedImage && cameraActive && (
-                      <button type="button" onClick={capture} disabled={!modelsLoaded || isCapturing} className="px-6 py-2.5 bg-blue-900 text-white font-medium rounded-lg hover:bg-blue-800 disabled:opacity-50 flex items-center gap-2">
-                        {isCapturing ? <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</> : <><Camera className="w-4 h-4" /> Capture Photo</>}
-                      </button>
-                    )}
-                    {capturedImage && (
-                      <button type="button" onClick={retake} className="px-6 py-2.5 border border-red-300 text-red-600 font-medium rounded-lg hover:bg-red-50">Retake Photo</button>
-                    )}
-                  </div>
-                </div>
+                <NationalIdUploadField
+                  uploadedDocument={nationalIdDoc}
+                  onUploadComplete={setNationalIdDoc}
+                  onClear={() => setNationalIdDoc(null)}
+                  onUploadingChange={setIsUploadingDoc}
+                />
 
                 <div className="flex gap-3">
                   <button type="button" onClick={() => setStep(2)} className="flex-1 py-3 border border-neutral-300 text-neutral-700 font-medium rounded-xl hover:bg-neutral-50">Back</button>
-                  <button type="submit" disabled={isLoading || !faceDescriptor} className="flex-1 py-3 bg-blue-900 text-white font-semibold rounded-xl hover:bg-blue-800 disabled:opacity-50 flex items-center justify-center gap-2">
-                    {isLoading ? <><Loader2 className="w-5 h-5 animate-spin" /> Registering...</> : <>Complete Registration</>}
+                  <button
+                    type="submit"
+                    disabled={isLoading || isUploadingDoc || !nationalIdDoc?.publicId}
+                    className="flex-1 py-3 bg-blue-900 text-white font-semibold rounded-xl hover:bg-blue-800 disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    {isLoading ? <><Loader2 className="w-5 h-5 animate-spin" /> Submitting...</> : <>Complete Registration</>}
                   </button>
                 </div>
               </div>

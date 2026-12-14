@@ -18,17 +18,32 @@ import {
   ExternalLink,
   Share2,
   Cloud,
+  ShieldCheck,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import userAdminApi from '../../api/userAdminApi';
 import NotificationDropdown from './NotificationDropdown';
 
 const AdminLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [adminSearchQuery, setAdminSearchQuery] = useState('');
+  const [pendingVerifications, setPendingVerifications] = useState(0);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const loadPending = async () => {
+      try {
+        const res = await userAdminApi.getPendingIntellectualCount();
+        setPendingVerifications(res.pendingCount || 0);
+      } catch {
+        // Ignore if non-admin role (e.g., Editor)
+      }
+    };
+    loadPending();
+  }, []);
 
   const menuItems = [
     { name: 'Dashboard', icon: LayoutDashboard, path: '/admin' },
@@ -36,6 +51,12 @@ const AdminLayout = () => {
     { name: 'Opinions', icon: BookOpen, path: '/admin/opinions' },
     { name: 'Comments', icon: MessageSquare, path: '/admin/comments' },
     { name: 'Users', icon: Users, path: '/admin/users' },
+    {
+      name: 'ID Reviews',
+      icon: ShieldCheck,
+      path: '/admin/verifications',
+      badge: pendingVerifications,
+    },
     { name: 'Ads', icon: Megaphone, path: '/admin/ads' },
     { name: 'Categories', icon: FolderOpen, path: '/admin/categories' },
     { name: 'Analytics', icon: BarChart3, path: '/admin/analytics' },
@@ -111,7 +132,16 @@ const AdminLayout = () => {
                 }
               >
                 <item.icon className={`w-5 h-5 flex-shrink-0 ${sidebarCollapsed ? '' : 'mr-3'}`} />
-                {!sidebarCollapsed && <span className="font-medium">{item.name}</span>}
+                {!sidebarCollapsed && (
+                  <span className="font-medium flex-1 flex items-center justify-between">
+                    <span>{item.name}</span>
+                    {item.badge > 0 && (
+                      <span className="ml-2 px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-500 text-neutral-950">
+                        {item.badge}
+                      </span>
+                    )}
+                  </span>
+                )}
               </NavLink>
             ))}
           </div>
@@ -135,7 +165,16 @@ const AdminLayout = () => {
                 }
               >
                 <item.icon className={`w-5 h-5 flex-shrink-0 ${sidebarCollapsed ? '' : 'mr-3'}`} />
-                {!sidebarCollapsed && <span className="font-medium">{item.name}</span>}
+                {!sidebarCollapsed && (
+                  <span className="font-medium flex-1 flex items-center justify-between">
+                    <span>{item.name}</span>
+                    {item.badge > 0 && (
+                      <span className="ml-2 px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-500 text-neutral-950">
+                        {item.badge}
+                      </span>
+                    )}
+                  </span>
+                )}
               </NavLink>
             ))}
           </div>

@@ -27,13 +27,16 @@ public class CustomUserDetailsService implements UserDetailsService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + email));
 
+        boolean accountNonLocked = !java.util.List.of("LOCKED", "SUSPENDED", "DEACTIVATED")
+                .contains(user.getStatus());
+
         return new org.springframework.security.core.userdetails.User(
                 user.getEmail(),
                 user.getPasswordHash(),
                 user.isEmailVerified(), // enabled
                 true, // accountNonExpired
                 true, // credentialsNonExpired
-                user.getStatus().equals("ACTIVE"), // accountNonLocked
+                accountNonLocked,
                 Collections.singletonList(new SimpleGrantedAuthority(user.getRole().getName())));
     }
 }

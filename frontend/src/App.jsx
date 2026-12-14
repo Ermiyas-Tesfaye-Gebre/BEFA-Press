@@ -47,6 +47,7 @@ import MyOpinions from './pages/intellectual/MyOpinions'
 import ChatPage from './pages/intellectual/ChatPage';
 import CreateOpinion from './pages/intellectual/CreateOpinion'
 import EditOpinion from './pages/intellectual/EditOpinion'
+import ContributorVerification from './pages/intellectual/ContributorVerification'
 import GlobalTracker from './components/common/GlobalTracker'
 
 function App() {
@@ -91,6 +92,14 @@ function App() {
         />
         
         {/* Intellectual Routes (Protected) */}
+        <Route 
+          path="contributor-verification" 
+          element={
+            <ProtectedRoute roles={['ROLE_INTELLECTUAL', 'ROLE_ADMIN', 'ROLE_SUPER_ADMIN']}>
+              <ContributorVerification />
+            </ProtectedRoute>
+          } 
+        />
         <Route 
           path="my-opinions" 
           element={
@@ -139,6 +148,10 @@ function App() {
         <Route path="opinions" element={<OpinionManagement />} />
         <Route path="comments" element={<CommentModeration />} />
         <Route path="users" element={<UserManagement />} />
+        <Route
+          path="verifications"
+          element={<UserManagement initialTab="intellectuals" initialVerificationStatus="PENDING_REVIEW" />}
+        />
         <Route path="ads" element={<AdManagement />} />
         <Route path="categories" element={<CategoryManagement />} />
         <Route path="analytics" element={<Analytics />} />

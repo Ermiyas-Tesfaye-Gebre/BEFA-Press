@@ -44,6 +44,26 @@ public interface UserRepository extends JpaRepository<User, Long> {
                         @Param("status") String status,
                         Pageable pageable);
 
+        // Get users by role and verificationStatus
+        @Query("SELECT u FROM User u LEFT JOIN FETCH u.role WHERE u.role.name = :roleName AND u.verificationStatus = :verificationStatus AND u.deletedAt IS NULL")
+        Page<User> findByRoleNameAndVerificationStatusAndDeletedAtIsNull(
+                        @Param("roleName") String roleName,
+                        @Param("verificationStatus") String verificationStatus,
+                        Pageable pageable);
+
+        // Get users by role, status, and verificationStatus
+        @Query("SELECT u FROM User u LEFT JOIN FETCH u.role WHERE u.role.name = :roleName AND u.status = :status AND u.verificationStatus = :verificationStatus AND u.deletedAt IS NULL")
+        Page<User> findByRoleNameAndStatusAndVerificationStatusAndDeletedAtIsNull(
+                        @Param("roleName") String roleName,
+                        @Param("status") String status,
+                        @Param("verificationStatus") String verificationStatus,
+                        Pageable pageable);
+
+        @Query("SELECT COUNT(u) FROM User u WHERE u.role.name = :roleName AND u.verificationStatus = :verificationStatus AND u.deletedAt IS NULL")
+        long countByRoleNameAndVerificationStatusAndDeletedAtIsNull(
+                        @Param("roleName") String roleName,
+                        @Param("verificationStatus") String verificationStatus);
+
         // Get users by status (with role eagerly loaded)
         @Query("SELECT u FROM User u LEFT JOIN FETCH u.role WHERE u.status = :status AND u.deletedAt IS NULL")
         Page<User> findByStatusAndDeletedAtIsNull(@Param("status") String status, Pageable pageable);

@@ -20,10 +20,12 @@ public class FileStorageService {
     private String uploadDir;
 
     private Path fileStorageLocation;
+    private Path privateStorageLocation;
 
     @PostConstruct
     public void init() {
         this.fileStorageLocation = Paths.get(uploadDir).toAbsolutePath().normalize();
+        this.privateStorageLocation = this.fileStorageLocation.resolveSibling("uploads-private").normalize();
         try {
             Files.createDirectories(this.fileStorageLocation);
             // Create subdirectories for different types
@@ -31,8 +33,57 @@ public class FileStorageService {
             Files.createDirectories(this.fileStorageLocation.resolve("news"));
             Files.createDirectories(this.fileStorageLocation.resolve("profiles"));
             Files.createDirectories(this.fileStorageLocation.resolve("chat"));
+            Files.createDirectories(this.privateStorageLocation.resolve("national-ids"));
         } catch (Exception ex) {
             throw new RuntimeException("Could not create upload directory", ex);
+        }
+    }
+
+    /**
+     * Store a sensitive file outside the publicly served /uploads directory.
+     */
+    public String storePrivateFile(byte[] bytes, String originalFilename, String subfolder) {
+        String cleanName = StringUtils.cleanPath(originalFilename != null ? originalFilename : "document");
+        String ext = "";
+        int dotIndex = cleanName.lastIndexOf('.');
+        if (dotIndex > 0) {
+            ext = cleanName.substring(dotIndex).toLowerCase();
+        }
+        String newFilename = UUID.randomUUID().toString() + ext;
+
+        try {
+            Path targetDir = this.privateStorageLocation.resolve(subfolder).normalize();
+            if (!targetDir.startsWith(this.privateStorageLocation)) {
+                throw new RuntimeException("Invalid storage path");
+            }
+            Files.createDirectories(targetDir);
+            Path targetLocation = targetDir.resolve(newFilename).normalize();
+            Files.write(targetLocation, bytes);
+            log.info("Stored private file: {}", targetLocation);
+            return subfolder + "/" + newFilename;
+        } catch (IOException ex) {
+            throw new RuntimeException("Could not store private file " + newFilename, ex);
+        }
+    }
+
+    public byte[] loadPrivateFile(String relativeKey) throws IOException {
+        Path targetLocation = this.privateStorageLocation.resolve(relativeKey).normalize();
+        if (!targetLocation.startsWith(this.privateStorageLocation) || !Files.exists(targetLocation)) {
+            throw new IOException("Private file not found");
+        }
+        return Files.readAllBytes(targetLocation);
+    }
+
+    public boolean deletePrivateFile(String relativeKey) {
+        try {
+            Path targetLocation = this.privateStorageLocation.resolve(relativeKey).normalize();
+            if (!targetLocation.startsWith(this.privateStorageLocation)) {
+                return false;
+            }
+            return Files.deleteIfExists(targetLocation);
+        } catch (IOException ex) {
+            log.warn("Could not delete private file: {}", relativeKey, ex);
+            return false;
         }
     }
 

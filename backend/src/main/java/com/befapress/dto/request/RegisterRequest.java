@@ -33,7 +33,11 @@ public class RegisterRequest {
 
     // Intellectual enhancements
     private String phoneNumber;
-    private String faceImage;
-    private String faceDescriptor;
+    private String nationalIdPublicId;
+    private String nationalIdResourceType;
+    private String nationalIdFormat;
+    private String nationalIdContentType;
+    private String nationalIdOriginalName;
+    private String nationalIdStorageType;
     private String otpMethod; // "EMAIL" or "SMS"
 }

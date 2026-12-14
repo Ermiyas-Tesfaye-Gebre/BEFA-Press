@@ -2,8 +2,10 @@ package com.befapress.service;
 
 import com.befapress.dto.request.LoginRequest;
 import com.befapress.dto.request.RegisterRequest;
+import com.befapress.dto.request.ResubmitVerificationRequest;
 import com.befapress.dto.request.VerifyOtpRequest;
 import com.befapress.dto.response.AuthResponse;
+import com.befapress.dto.response.ContributorVerificationStatusResponse;
 import com.befapress.dto.response.MessageResponse;
 import com.befapress.dto.response.UserResponse;
 import com.befapress.entity.OtpVerification;
@@ -46,6 +48,8 @@ public class AuthService {
         private final SmsService smsService;
         private final LoginHistoryRepository loginHistoryRepository;
         private final SettingsService settingsService;
+        private final NationalIdStorageService nationalIdStorageService;
+        private final ActivityLogService activityLogService;
 
         private static final String INTELLECTUAL_ROLE = "ROLE_INTELLECTUAL";
         private static final String OTP_PURPOSE_REGISTRATION = "REGISTRATION";
@@ -65,24 +69,21 @@ public class AuthService {
                 }
 
                 Role userRole;
+                boolean isIntellectual = request.getRole() != null
+                                && "INTELLECTUAL".equalsIgnoreCase(request.getRole());
 
-                if (request.getRole() != null && "INTELLECTUAL".equalsIgnoreCase(request.getRole())) {
+                if (isIntellectual) {
                         userRole = roleRepository.findByName(INTELLECTUAL_ROLE)
                                         .orElseThrow(() -> new ResourceNotFoundException("Role", "name",
                                                         INTELLECTUAL_ROLE));
 
                         // INTELLECTUAL VALIDATIONS
-                        // 1. Phone Number Required
-                        if (request.getPhoneNumber() == null || request.getPhoneNumber().isEmpty()) {
-                                throw new BadRequestException("Phone number is required for Intellectuals");
+                        if (request.getPhoneNumber() == null || request.getPhoneNumber().isBlank()) {
+                                throw new BadRequestException("Phone number is required for Contributors");
                         }
-                        // 2. Face Capture Required
-                        if (request.getFaceImage() == null || request.getFaceDescriptor() == null) {
-                                throw new BadRequestException("Face verification is required for Intellectuals");
+                        if (request.getNationalIdPublicId() == null || request.getNationalIdPublicId().isBlank()) {
+                                throw new BadRequestException("National ID document upload is required for Contributors");
                         }
-
-                        // 3. Face Deduplication (Euclidean Distance < 0.6 check)
-                        validateUniqueFace(request.getFaceDescriptor());
                 } else {
                         // Default to ROLE_USER
                         userRole = roleRepository.findByName("ROLE_USER")
@@ -102,12 +103,31 @@ public class AuthService {
                                 .isEmailVerified(false)
                                 .isVerified(false)
                                 .phoneNumber(request.getPhoneNumber())
-                                .faceImage(request.getFaceImage())
-                                .faceDescriptor(request.getFaceDescriptor())
                                 .otpMethod(request.getOtpMethod());
+
+                if (isIntellectual) {
+                        userBuilder
+                                        .nationalIdPublicId(request.getNationalIdPublicId())
+                                        .nationalIdResourceType(request.getNationalIdResourceType())
+                                        .nationalIdFormat(request.getNationalIdFormat())
+                                        .nationalIdContentType(request.getNationalIdContentType())
+                                        .nationalIdOriginalName(request.getNationalIdOriginalName())
+                                        .nationalIdStorageType(request.getNationalIdStorageType())
+                                        .nationalIdUploadedAt(LocalDateTime.now())
+                                        .verificationStatus("PENDING_REVIEW");
+                }
 
                 User user = userBuilder.build();
                 user = userRepository.save(user);
+
+                if (isIntellectual) {
+                        activityLogService.logActivity(
+                                        "USER",
+                                        "New contributor verification submitted: " + user.getFullName(),
+                                        user.getFullName(),
+                                        user.getId());
+                        emailService.sendContributorSubmissionEmail(user.getEmail(), user.getFullName(), false);
+                }
 
                 // Generate and send OTP
                 String otpCode = generateOtp();
@@ -122,39 +142,6 @@ public class AuthService {
                         return MessageResponse.success(
                                         "Registration successful. Please check your email for verification code.");
                 }
-        }
-
-        private void validateUniqueFace(String newDescriptorJson) {
-                try {
-                        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-                        float[] newDescriptor = mapper.readValue(newDescriptorJson, float[].class);
-
-                        java.util.List<User> intellectuals = userRepository.findAllWithFaceDescriptor();
-
-                        for (User existingUser : intellectuals) {
-                                float[] existingDescriptor = mapper.readValue(existingUser.getFaceDescriptor(),
-                                                float[].class);
-                                if (calculateEuclideanDistance(newDescriptor, existingDescriptor) < 0.5091) {
-                                        throw new BadRequestException(
-                                                        "Duplicate identity detected. You are already registered.");
-                                }
-                        }
-                } catch (Exception e) {
-                        if (e instanceof BadRequestException)
-                                throw (BadRequestException) e;
-                        log.error("Face validation error", e);
-                        // Proceed if parsing fails to avoid blocking valid users on technical error?
-                        // Or block? Security first: Block.
-                        throw new BadRequestException("Face validation failed. Please try capturing again.");
-                }
-        }
-
-        private double calculateEuclideanDistance(float[] f1, float[] f2) {
-                double sum = 0.0;
-                for (int i = 0; i < f1.length; i++) {
-                        sum += Math.pow(f1[i] - f2[i], 2);
-                }
-                return Math.sqrt(sum);
         }
 
         @Transactional
@@ -248,7 +235,17 @@ public class AuthService {
 
                 // Mark email as verified
                 user.setEmailVerified(true);
-                user.setStatus("ACTIVE");
+                if (user.getRole() != null && INTELLECTUAL_ROLE.equals(user.getRole().getName())) {
+                        // Contributors remain in PENDING_REVIEW until approved by an admin
+                        if (user.getVerificationStatus() == null || user.getVerificationStatus().isBlank()) {
+                                user.setVerificationStatus("PENDING_REVIEW");
+                        }
+                        if (!"ACTIVE".equals(user.getStatus()) && !"REJECTED".equals(user.getStatus())) {
+                                user.setStatus("PENDING");
+                        }
+                } else {
+                        user.setStatus("ACTIVE");
+                }
                 user.setLastLogin(LocalDateTime.now());
                 userRepository.save(user);
 
@@ -365,7 +362,7 @@ public class AuthService {
                 // Let's stick to REGISTRATION for now or make it generic.
                 // Better approach: Check if user is active. If active, maybe it's LOGIN
                 // (two-factor). If pending, REGISTRATION.
-                String purpose = user.getStatus().equals("ACTIVE") ? OTP_PURPOSE_LOGIN : OTP_PURPOSE_REGISTRATION;
+                String purpose = user.isEmailVerified() ? OTP_PURPOSE_LOGIN : OTP_PURPOSE_REGISTRATION;
 
                 saveOtp(user, otpCode, purpose);
 
@@ -423,9 +420,123 @@ public class AuthService {
                                 .isVerified(user.isVerified())
                                 .isEmailVerified(user.isEmailVerified())
                                 .status(user.getStatus())
+                                .verificationStatus(resolveVerificationStatus(user))
+                                .rejectionReason(user.getRejectionReason())
+                                .hasNationalId(user.getNationalIdPublicId() != null
+                                                && !user.getNationalIdPublicId().isBlank())
+                                .nationalIdOriginalName(user.getNationalIdOriginalName())
+                                .nationalIdContentType(user.getNationalIdContentType())
+                                .reviewedAt(user.getReviewedAt())
+                                .resubmittedAt(user.getResubmittedAt())
                                 .role(user.getRole().getName())
                                 .lastLogin(user.getLastLogin())
                                 .createdAt(user.getCreatedAt())
+                                .build();
+        }
+
+        private String resolveVerificationStatus(User user) {
+                if (user.getVerificationStatus() != null && !user.getVerificationStatus().isBlank()) {
+                        return user.getVerificationStatus();
+                }
+                if (user.getRole() != null && INTELLECTUAL_ROLE.equals(user.getRole().getName())) {
+                        return user.isVerified() ? "APPROVED" : "PENDING_REVIEW";
+                }
+                return null;
+        }
+
+        @Transactional(readOnly = true)
+        public ContributorVerificationStatusResponse getVerificationStatus(String email) {
+                User user = userRepository.findByEmailWithRole(email)
+                                .orElseThrow(() -> new ResourceNotFoundException("User", "email", email));
+                return mapToVerificationStatusResponse(user);
+        }
+
+        @Transactional(readOnly = true)
+        public NationalIdStorageService.LoadedDocument loadOwnNationalId(String email) {
+                User user = userRepository.findByEmail(email)
+                                .orElseThrow(() -> new ResourceNotFoundException("User", "email", email));
+                return nationalIdStorageService.loadNationalId(user);
+        }
+
+        @Transactional
+        public ContributorVerificationStatusResponse resubmitVerification(
+                        String email,
+                        ResubmitVerificationRequest request) {
+                User user = userRepository.findByEmailWithRole(email)
+                                .orElseThrow(() -> new ResourceNotFoundException("User", "email", email));
+
+                if (user.getRole() == null || !INTELLECTUAL_ROLE.equals(user.getRole().getName())) {
+                        throw new BadRequestException("Only contributor accounts can submit identity verification.");
+                }
+
+                String currentVerification = resolveVerificationStatus(user);
+                if ("APPROVED".equals(currentVerification) && user.isVerified() && "ACTIVE".equals(user.getStatus())) {
+                        throw new BadRequestException("Your contributor identity is already verified.");
+                }
+
+                String oldPublicId = user.getNationalIdPublicId();
+                String oldResourceType = user.getNationalIdResourceType();
+                String oldStorageType = user.getNationalIdStorageType();
+
+                user.setFullName(request.getFullName().trim());
+                user.setPhoneNumber(request.getPhoneNumber().trim());
+                user.setAffiliation(request.getAffiliation());
+                user.setExpertiseField(request.getExpertiseField());
+                user.setBio(request.getBio());
+
+                user.setNationalIdPublicId(request.getNationalIdPublicId());
+                user.setNationalIdResourceType(request.getNationalIdResourceType());
+                user.setNationalIdFormat(request.getNationalIdFormat());
+                user.setNationalIdContentType(request.getNationalIdContentType());
+                user.setNationalIdOriginalName(request.getNationalIdOriginalName());
+                user.setNationalIdStorageType(request.getNationalIdStorageType());
+                user.setNationalIdUploadedAt(LocalDateTime.now());
+
+                user.setStatus("PENDING");
+                user.setVerificationStatus("PENDING_REVIEW");
+                user.setVerified(false);
+                user.setRejectionReason(null);
+                user.setResubmittedAt(LocalDateTime.now());
+
+                user = userRepository.save(user);
+
+                if (oldPublicId != null && !oldPublicId.equals(request.getNationalIdPublicId())) {
+                        nationalIdStorageService.deleteDocumentQuietly(oldPublicId, oldResourceType, oldStorageType);
+                }
+
+                activityLogService.logActivity(
+                                "USER",
+                                "Contributor resubmitted identity verification: " + user.getFullName(),
+                                user.getFullName(),
+                                user.getId());
+
+                emailService.sendContributorSubmissionEmail(user.getEmail(), user.getFullName(), true);
+
+                return mapToVerificationStatusResponse(user);
+        }
+
+        private ContributorVerificationStatusResponse mapToVerificationStatusResponse(User user) {
+                return ContributorVerificationStatusResponse.builder()
+                                .id(user.getId())
+                                .fullName(user.getFullName())
+                                .email(user.getEmail())
+                                .phoneNumber(user.getPhoneNumber())
+                                .affiliation(user.getAffiliation())
+                                .expertiseField(user.getExpertiseField())
+                                .bio(user.getBio())
+                                .status(user.getStatus())
+                                .verificationStatus(resolveVerificationStatus(user))
+                                .rejectionReason(user.getRejectionReason())
+                                .isVerified(user.isVerified())
+                                .isEmailVerified(user.isEmailVerified())
+                                .hasNationalId(user.getNationalIdPublicId() != null
+                                                && !user.getNationalIdPublicId().isBlank())
+                                .nationalIdOriginalName(user.getNationalIdOriginalName())
+                                .nationalIdContentType(user.getNationalIdContentType())
+                                .nationalIdFormat(user.getNationalIdFormat())
+                                .nationalIdUploadedAt(user.getNationalIdUploadedAt())
+                                .reviewedAt(user.getReviewedAt())
+                                .resubmittedAt(user.getResubmittedAt())
                                 .build();
         }
 

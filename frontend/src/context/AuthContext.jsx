@@ -72,6 +72,12 @@ export const AuthProvider = ({ children }) => {
     setIsAuthenticated(false);
   };
 
+  const refreshProfile = async () => {
+    const profile = await authApi.getProfile();
+    setUser(profile);
+    return profile;
+  };
+
   const hasRole = (roles) => {
     if (!user || !user.role) return false;
     return roles.includes(user.role);
@@ -86,6 +92,7 @@ export const AuthProvider = ({ children }) => {
     verifyOtp,
     resendOtp,
     logout,
+    refreshProfile,
     hasRole,
   };
 

@@ -2,6 +2,7 @@ package com.befapress.controller;
 
 import com.befapress.service.CloudinaryService;
 import com.befapress.service.FileStorageService;
+import com.befapress.service.NationalIdStorageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -13,9 +14,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.HashMap;
 import java.util.Map;
 
-import com.befapress.service.FaceVerificationService;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 @RestController
 @RequestMapping("/api/v1/upload")
 @RequiredArgsConstructor
@@ -25,8 +23,7 @@ public class FileUploadController {
 
     private final FileStorageService fileStorageService;
     private final CloudinaryService cloudinaryService;
-    private final FaceVerificationService faceVerificationService;
-    private final ObjectMapper objectMapper;
+    private final NationalIdStorageService nationalIdStorageService;
 
     // Allowed MIME types for images and videos
     private static final String[] ALLOWED_IMAGE_TYPES = {
@@ -101,103 +98,17 @@ public class FileUploadController {
         return uploadMedia(file, "news", ALLOWED_IMAGE_TYPES, ALLOWED_VIDEO_TYPES);
     }
 
-    @PostMapping("/face-verification")
-    @Operation(summary = "Upload face verification image")
-    public ResponseEntity<?> uploadFaceVerification(
-            @RequestParam("file") MultipartFile file,
-            @RequestParam(value = "faceDescriptor", required = false) String clientFaceDescriptor) {
-        if (file.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "File is empty"));
-        }
-
-        String contentType = file.getContentType();
-        if (!isAllowedType(contentType, ALLOWED_IMAGE_TYPES)) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "error", "File type not supported. Allowed: images (JPEG, PNG, WEBP, etc.)"));
-        }
-
-        // Max file size check (5MB for face images)
-        long maxSize = 5 * 1024 * 1024;
-        if (file.getSize() > maxSize) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "error", String.format("File too large. Max size: %dMB", maxSize / (1024 * 1024))));
-        }
-
-        java.nio.file.Path tempFile = null;
+    @PostMapping("/national-id")
+    @Operation(summary = "Upload National ID document privately (JPG, PNG, WEBP, or PDF up to 10MB)")
+    public ResponseEntity<?> uploadNationalId(@RequestParam("file") MultipartFile file) {
         try {
-            // Cache bytes once — avoids MultipartFile stream-consumption issues
-            byte[] imageBytes = file.getBytes();
-
-            String faceDescriptor;
-            if (clientFaceDescriptor != null && !clientFaceDescriptor.isBlank()) {
-                try {
-                    float[] parsed = objectMapper.readValue(clientFaceDescriptor, float[].class);
-                    if (parsed == null || parsed.length != 128) {
-                        throw new com.befapress.exception.BadRequestException(
-                                "Invalid face descriptor. Please try capturing again.");
-                    }
-                    faceDescriptor = clientFaceDescriptor;
-                } catch (com.befapress.exception.BadRequestException e) {
-                    throw e;
-                } catch (Exception e) {
-                    throw new com.befapress.exception.BadRequestException(
-                            "Invalid face descriptor format. Please try capturing again.");
-                }
-            } else {
-                // Fallback: write to temp file and run Python face verification
-                tempFile = java.nio.file.Files.createTempFile("face_verify_", ".jpg");
-                java.nio.file.Files.write(tempFile, imageBytes);
-                faceDescriptor = faceVerificationService.extractFaceDescriptor(tempFile);
-            }
-
-            String filePath;
-            String storageType;
-
-            if (cloudinaryService.isEnabled()) {
-                filePath = cloudinaryService.uploadFile(file, "faces");
-                storageType = "cloudinary";
-            } else {
-                // Write permanent file from cached bytes (don't re-read MultipartFile)
-                String originalFilename = org.springframework.util.StringUtils.cleanPath(
-                        file.getOriginalFilename() != null ? file.getOriginalFilename() : "face.jpg");
-                String ext = "";
-                int dotIdx = originalFilename.lastIndexOf('.');
-                if (dotIdx > 0) ext = originalFilename.substring(dotIdx);
-                String newFilename = java.util.UUID.randomUUID().toString() + ext;
-
-                java.nio.file.Path facesDir = fileStorageService.getFileStorageLocation().resolve("faces");
-                java.nio.file.Files.createDirectories(facesDir);
-                java.nio.file.Path targetPath = facesDir.resolve(newFilename);
-                java.nio.file.Files.write(targetPath, imageBytes);
-
-                filePath = "/uploads/faces/" + newFilename;
-                storageType = "local";
-                log.info("Stored face verification image: {}", targetPath);
-            }
-
-            Map<String, Object> response = new HashMap<>();
-            response.put("url", filePath);
-            response.put("type", "image");
-            response.put("originalName", file.getOriginalFilename());
-            response.put("storageType", storageType);
-            response.put("faceDescriptor", faceDescriptor);
-
-            return ResponseEntity.ok(response);
+            return ResponseEntity.ok(nationalIdStorageService.uploadNationalId(file));
         } catch (com.befapress.exception.BadRequestException e) {
-            log.warn("Face verification failed: {}", e.getMessage());
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
-            log.error("Failed to upload face verification image", e);
+            log.error("Failed to upload National ID document", e);
             return ResponseEntity.internalServerError().body(Map.of(
-                    "error", "Face verification failed: " + e.getMessage()));
-        } finally {
-            if (tempFile != null) {
-                try {
-                    java.nio.file.Files.deleteIfExists(tempFile);
-                } catch (Exception e) {
-                    log.warn("Failed to delete temp file: {}", tempFile, e);
-                }
-            }
+                    "error", "Failed to upload National ID document. Please try again."));
         }
     }
 

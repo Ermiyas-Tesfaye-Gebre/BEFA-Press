@@ -21,13 +21,20 @@ const VerifyOtp = () => {
     setIsLoading(true);
 
     try {
-      await verifyOtp({
+      const data = await verifyOtp({
         email: isEmail ? email : undefined,
         phoneNumber: !isEmail ? phone : undefined,
         otpCode: otp
       });
       toast.success(`${isEmail ? 'Email' : 'Phone'} verified successfully!`);
-      navigate('/admin');
+      const u = data?.user;
+      if (u?.role === 'ROLE_INTELLECTUAL' && !u?.isVerified) {
+        navigate('/contributor-verification');
+      } else if (['ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_EDITOR'].includes(u?.role)) {
+        navigate('/admin');
+      } else {
+        navigate('/');
+      }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Invalid OTP');
     } finally {
