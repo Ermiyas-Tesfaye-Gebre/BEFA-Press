@@ -46,3 +46,5 @@ uploads/
 *.class
 *.pyc
 __pycache__/
+brand-motion/.hyperframes/
+.hyperframes/

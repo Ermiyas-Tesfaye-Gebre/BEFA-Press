@@ -4,6 +4,7 @@ import settingsApi from '../../api/settingsApi';
 import { Facebook, Twitter, Send, Mail, Phone, MapPin, Youtube, Linkedin, ArrowRight } from 'lucide-react';
 
 import { useTranslation } from 'react-i18next';
+import BrandLogo from './BrandLogo';
 
 const Footer = () => {
   const { t } = useTranslation();
@@ -89,18 +90,8 @@ const Footer = () => {
           
           {/* Brand Column */}
           <div className="col-span-2 md:col-span-4 lg:col-span-1 mb-6 lg:mb-0">
-            <Link to="/" className="inline-block mb-4">
-              <div className="flex flex-col">
-                <span className="font-serif text-2xl font-bold tracking-tight text-white leading-none">
-                  BEFA
-                </span>
-                <div className="flex items-center">
-                  <span className="font-serif text-base font-medium tracking-widest text-neutral-300 uppercase">
-                    Press
-                  </span>
-                  <div className="ml-2 h-0.5 w-5 bg-yellow-500"></div>
-                </div>
-              </div>
+            <Link to="/" className="inline-block mb-4" aria-label="BEFA Press Home">
+              <BrandLogo variant="horizontal" theme="dark" size="md" />
             </Link>
             <p className="text-neutral-400 text-sm leading-relaxed mb-4">
               {t('footer.description')}

@@ -4,6 +4,7 @@ import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { chatApi } from '../../../api/chatApi';
 import { useAuth } from '../../../context/AuthContext';
+import BrandLogo from '../../common/BrandLogo';
 
 // Common emojis for the picker
 const EMOJI_LIST = [
@@ -223,11 +224,7 @@ const ChatSidebar = ({ opinionId, isOpen, onClose, title }) => {
       {/* Header */}
       <div className="p-4 bg-gradient-to-r from-slate-800 to-slate-900 flex items-center justify-between flex-shrink-0">
         <div className="flex items-center gap-3">
-          <img 
-            src="/befa-logo.png" 
-            alt="BEFA Press" 
-            className="h-8 w-auto object-contain"
-          />
+          <BrandLogo variant="mark" theme="dark" size="sm" interactive={false} />
           <div className="min-w-0">
             <h3 className="font-bold text-white text-sm">Editorial Discussion</h3>
             <p className="text-xs text-slate-400 truncate max-w-[180px]" title={title}>{title}</p>

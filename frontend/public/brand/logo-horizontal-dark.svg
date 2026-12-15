@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 112" fill="none" role="img" aria-label="BEFA Press Horizontal Logo Dark">
+  <g transform="translate(16, 16)">
+    <rect x="0" y="0" width="80" height="80" rx="16" fill="#FFFFFF"/>
+    <rect x="18" y="15" width="11" height="50" rx="2" fill="#0F172A"/>
+    <rect x="18" y="15" width="11" height="7.5" rx="2" fill="#F59E0B"/>
+    <path d="M32.5 15H48C55.6 15 61 19.8 61 26.8C61 32 57.8 35.8 53 37.3C59 38.8 62.6 43.4 62.6 49.8C62.6 57.8 56.7 65 48 65H32.5V54.6H46.8C50.6 54.6 53 52.4 53 49.2C53 46 50.6 43.9 46.8 43.9H32.5V34.4H46C49.4 34.4 51.6 32.4 51.6 29.5C51.6 26.6 49.4 24.7 46 24.7H32.5V15Z" fill="#0F172A"/>
+    <rect x="32.5" y="37.1" width="13.5" height="4.2" rx="1.2" fill="#F59E0B"/>
+  </g>
+  <rect x="114" y="24" width="1.5" height="64" rx="0.75" fill="#334155"/>
+  <text x="132" y="56" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="700" letter-spacing="-0.6" fill="#FFFFFF">BEFA</text>
+  <text x="249" y="56" font-family="Outfit, Inter, Arial, sans-serif" font-size="34" font-weight="600" letter-spacing="3.5" fill="#93C5FD">PRESS</text>
+  <rect x="132" y="66" width="44" height="3" rx="1.5" fill="#F59E0B"/>
+  <text x="184" y="71" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="600" letter-spacing="1.6" fill="#94A3B8">BREAKING ETHIOPIAN FACTS &amp; ARTICLES</text>
+</svg>

@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import NationalIdUploadField from "../components/auth/NationalIdUploadField";
 
 import { useTranslation } from 'react-i18next';
+import BrandLogo from "../components/common/BrandLogo";
 
 const Register = () => {
   const { t } = useTranslation();
@@ -81,12 +82,8 @@ const Register = () => {
         </div>
         
         <div className="relative z-10 p-10 flex flex-col justify-between h-full">
-          <Link to="/" className="flex flex-col">
-            <span className="font-serif text-3xl font-bold tracking-tight text-white leading-none">BEFA</span>
-            <div className="flex items-center">
-              <span className="font-serif text-lg font-medium tracking-widest text-white/80 uppercase">Press</span>
-              <div className="ml-2 h-0.5 w-6 bg-yellow-500"></div>
-            </div>
+          <Link to="/" className="inline-flex items-center" aria-label="BEFA Press Home">
+            <BrandLogo variant="horizontal" theme="dark" size="lg" showTagline />
           </Link>
           
           <div className="text-white">
@@ -124,12 +121,8 @@ const Register = () => {
         <div className="max-w-xl mx-auto px-6 py-10">
           {/* Mobile Logo */}
           <div className="lg:hidden text-center mb-8">
-            <Link to="/" className="inline-flex flex-col items-center">
-              <span className="font-serif text-2xl font-bold tracking-tight text-blue-900 leading-none">BEFA</span>
-              <div className="flex items-center">
-                <span className="font-serif text-sm font-medium tracking-widest text-blue-900/80 uppercase">Press</span>
-                <div className="ml-1 h-0.5 w-4 bg-yellow-500"></div>
-              </div>
+            <Link to="/" className="inline-flex items-center justify-center" aria-label="BEFA Press Home">
+              <BrandLogo variant="horizontal" theme="light" size="md" />
             </Link>
           </div>
 

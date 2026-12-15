@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Users, Target, Award, Globe, Mail, ArrowRight } from 'lucide-react';
+import BrandLogo from '../components/common/BrandLogo';
 
 const AboutPage = () => {
   const { t } = useTranslation();
@@ -37,16 +38,33 @@ const AboutPage = () => {
   return (
     <div className="min-h-screen bg-white">
       {/* Hero Section */}
-      <section className="bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 text-white py-20">
+      <section className="bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white py-20">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="max-w-3xl">
-            <h1 className="font-serif text-4xl lg:text-5xl font-bold mb-6">
-              About BEFA Press
-            </h1>
-            <p className="text-xl text-blue-100 leading-relaxed">
-              Breaking Ethiopian Facts & Articles. Your trusted source for accurate, 
-              unbiased news coverage of Ethiopia and the Horn of Africa.
-            </p>
+          <div className="grid lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-7">
+              <div className="mb-6">
+                <BrandLogo variant="horizontal" theme="dark" size="lg" showTagline />
+              </div>
+              <h1 className="font-serif text-4xl lg:text-5xl font-bold mb-6">
+                About BEFA Press
+              </h1>
+              <p className="text-xl text-blue-100 leading-relaxed">
+                Breaking Ethiopian Facts &amp; Articles. Your trusted source for accurate,
+                unbiased news coverage of Ethiopia and the Horn of Africa.
+              </p>
+            </div>
+            <div className="lg:col-span-5 flex justify-center">
+              <div className="bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur-sm shadow-2xl max-w-sm w-full text-center">
+                <img
+                  src="/brand/befa-press-3d-emblem.png"
+                  alt="BEFA Press 3D Editorial Emblem"
+                  className="w-44 h-44 mx-auto object-contain drop-shadow-2xl"
+                />
+                <p className="text-xs uppercase tracking-[0.2em] text-amber-400 font-semibold mt-3">
+                  Editorial Mark &amp; Identity
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -109,6 +127,59 @@ const AboutPage = () => {
                 <p className="text-neutral-600">{value.description}</p>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Editorial Brand & Motion Identity Section */}
+      <section className="py-16 bg-neutral-50 border-t border-neutral-200">
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-[0.2em] text-amber-600">
+                Visual Identity
+              </span>
+              <h2 className="font-serif text-3xl font-bold text-neutral-900 mt-1">
+                Editorial Emblem &amp; Newsroom Motion
+              </h2>
+            </div>
+            <a
+              href="/brand/canva/befa-press-brand-guidelines.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 transition-colors self-start"
+            >
+              Download Brand Guidelines (PDF)
+              <ArrowRight className="w-4 h-4" />
+            </a>
+          </div>
+
+          <div className="grid lg:grid-cols-12 gap-8 items-stretch">
+            <div className="lg:col-span-7 bg-slate-950 rounded-2xl overflow-hidden shadow-lg border border-slate-800 flex flex-col">
+              <video
+                src="/brand/befa-press-intro.mp4"
+                poster="/brand/befa-press-3d-showcase.png"
+                controls
+                muted
+                playsInline
+                className="w-full aspect-video object-cover bg-slate-950"
+              />
+              <div className="p-4 flex items-center justify-between text-xs text-slate-400">
+                <span>Editorial Broadcast Logo Sting (HyperFrames Motion)</span>
+                <span className="text-amber-400 font-semibold">1920 × 1080</span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 grid grid-rows-2 gap-6">
+              <div className="bg-white rounded-2xl border border-neutral-200 p-6 flex items-center justify-between shadow-sm">
+                <BrandLogo variant="horizontal" theme="light" size="md" showTagline />
+                <span className="text-[11px] font-medium text-neutral-400 uppercase tracking-wider">Light Lockup</span>
+              </div>
+              <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 flex items-center justify-between shadow-sm">
+                <BrandLogo variant="horizontal" theme="dark" size="md" showTagline />
+                <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Dark Lockup</span>
+              </div>
+            </div>
           </div>
         </div>
       </section>

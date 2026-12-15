@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import categoryApi from '../../api/categoryApi';
 import NewsTicker from '../news/NewsTicker';
 import LanguageSwitcher from './LanguageSwitcher';
+import BrandLogo from './BrandLogo';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -85,11 +86,9 @@ const Navbar = () => {
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex items-center justify-between h-16">
             
-            {/* Logo - Text Wordmark Style like The Guardian/NYT */}
-            <Link to="/" className="flex items-center group">
-              <span className="font-gothic text-3xl lg:text-4xl text-neutral-900 tracking-normal font-normal">
-                BEFA Press
-              </span>
+            {/* Logo */}
+            <Link to="/" className="flex items-center group py-1" aria-label="BEFA Press Home">
+              <BrandLogo variant="horizontal" theme="light" size="md" />
             </Link>
 
             {/* Center - Date & Edition */}

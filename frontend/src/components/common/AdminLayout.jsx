@@ -24,6 +24,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import userAdminApi from '../../api/userAdminApi';
 import NotificationDropdown from './NotificationDropdown';
+import BrandLogo from './BrandLogo';
 
 const AdminLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -95,14 +96,15 @@ const AdminLayout = () => {
       >
         {/* Logo Section */}
         <div className="h-16 flex items-center justify-between px-4 border-b border-neutral-800/50 flex-shrink-0">
-          <Link to="/admin" className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
-              <span className="font-gothic text-white text-xl">B</span>
-            </div>
-            {!sidebarCollapsed && (
+          <Link to="/admin" className="flex items-center space-x-3" aria-label="BEFA Press Admin Panel">
+            {sidebarCollapsed ? (
+              <BrandLogo variant="mark" theme="dark" size="md" />
+            ) : (
               <div className="flex flex-col">
-                <span className="font-gothic text-xl text-white leading-none tracking-wide">BEFA Press</span>
-                <span className="text-xs text-neutral-500 uppercase tracking-wider">Admin Panel</span>
+                <BrandLogo variant="horizontal" theme="dark" size="sm" />
+                <span className="text-[10px] text-neutral-400 uppercase tracking-[0.18em] pl-[42px] -mt-0.5">
+                  Admin Panel
+                </span>
               </div>
             )}
           </Link>
