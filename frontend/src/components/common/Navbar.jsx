@@ -8,6 +8,7 @@ import categoryApi from '../../api/categoryApi';
 import NewsTicker from '../news/NewsTicker';
 import LanguageSwitcher from './LanguageSwitcher';
 import BrandLogo from './BrandLogo';
+import { getLocalizedCategoryName } from '../../utils/categoryI18n';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -286,7 +287,7 @@ const Navbar = () => {
                     to={`/category/${cat.slug}`}
                     className={`px-4 py-3 text-sm font-medium tracking-wide uppercase hover:bg-blue-800 transition-colors ${isActiveLink(`/category/${cat.slug}`) ? 'bg-blue-800' : ''}`}
                   >
-                    {t(`categories.${cat.slug?.toLowerCase()}`, cat.name)}
+                    {getLocalizedCategoryName(cat, cat.slug, t, i18n.language)}
                   </Link>
                 ))}
 
@@ -310,7 +311,7 @@ const Navbar = () => {
                             onClick={() => setIsDropdownOpen(false)}
                             className="block px-4 py-2.5 text-sm text-neutral-700 hover:bg-blue-50 hover:text-blue-900"
                           >
-                            {t(`categories.${cat.slug?.toLowerCase()}`, cat.name)}
+                            {getLocalizedCategoryName(cat, cat.slug, t, i18n.language)}
                           </Link>
                         ))}
                       </div>
@@ -399,7 +400,7 @@ const Navbar = () => {
                   onClick={() => setIsOpen(false)}
                   className="block px-4 py-3 text-neutral-700 hover:bg-neutral-50 rounded-lg"
                 >
-                  {t(`categories.${cat.slug?.toLowerCase()}`, cat.name)}
+                  {getLocalizedCategoryName(cat, cat.slug, t, i18n.language)}
                 </Link>
               ))}
 

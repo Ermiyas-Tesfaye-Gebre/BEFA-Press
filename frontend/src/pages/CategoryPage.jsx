@@ -3,7 +3,13 @@ import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Newspaper, Clock, ChevronRight, ChevronLeft, Eye } from 'lucide-react';
 import { newsApi } from '../api/newsApi';
+import categoryApi from '../api/categoryApi';
 import AdRender from '../components/ads/AdRender';
+import {
+  getLocalizedCategoryDescription,
+  getLocalizedCategoryName,
+  isAmharicLanguage,
+} from '../utils/categoryI18n';
 
 const CategoryPage = () => {
   const { slug } = useParams();
@@ -15,31 +21,10 @@ const CategoryPage = () => {
   const [totalPages, setTotalPages] = useState(0);
 
   const { t, i18n } = useTranslation();
-  const isAmharic = i18n.language === 'am';
+  const isAmharic = isAmharicLanguage(i18n.language);
 
-  // Helper to get translated category name
-  const getCategoryName = () => {
-    // Try to get translation using slug (handling both underscore and hyphen)
-    const key = slug?.replace('-', '_');
-    const translated = t(`categories.${key}`);
-    const hyphenated = t(`categories.${slug}`);
-    
-    // If translation exists and is different from key/fallback, use it
-    if (isAmharic && translated && translated !== `categories.${key}`) return translated;
-    if (isAmharic && hyphenated && hyphenated !== `categories.${slug}`) return hyphenated;
-    
-    return category?.name || slug?.replace('-', ' ');
-  };
-
-  // Helper to get translated description
-  const getCategoryDescription = () => {
-    if (isAmharic) {
-      const descKey = `category_descriptions.${slug}`;
-      const translatedDesc = t(descKey);
-      if (translatedDesc && translatedDesc !== descKey) return translatedDesc;
-    }
-    return category?.description;
-  };
+  const getCategoryName = () => getLocalizedCategoryName(category, slug, t, i18n.language);
+  const getCategoryDescription = () => getLocalizedCategoryDescription(category, slug, t, i18n.language);
 
   useEffect(() => {
     if (slug) {
@@ -57,11 +42,8 @@ const CategoryPage = () => {
 
   const fetchCategoryInfo = async () => {
     try {
-      const response = await fetch(`/api/v1/categories/${slug}`);
-      if (response.ok) {
-        const data = await response.json();
-        setCategory(data);
-      }
+      const data = await categoryApi.getCategoryBySlug(slug);
+      setCategory(data);
     } catch (err) {
       console.error('Failed to load category info:', err);
     }
@@ -70,11 +52,12 @@ const CategoryPage = () => {
   const fetchCategoryNews = async () => {
     try {
       setLoading(true);
+      setError(null);
       const response = await newsApi.getNewsByCategory(slug, { page, size: 12 });
       setNews(response.content || []);
       setTotalPages(response.totalPages || 0);
     } catch (err) {
-      setError('Failed to load news for this category');
+      setError(t('categoryPage.loadError'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -85,21 +68,25 @@ const CategoryPage = () => {
     if (!dateString) return '';
     const date = new Date(dateString);
     const now = new Date();
-    const diffHours = Math.floor((now - date) / (1000 * 60 * 60));
-    if (diffHours < 24) return `${diffHours}h ago`;
+    const diffHours = Math.max(0, Math.floor((now - date) / (1000 * 60 * 60)));
+    if (diffHours < 24) return t('categoryPage.hoursAgo', { count: diffHours });
     const diffDays = Math.floor(diffHours / 24);
-    return `${diffDays}d ago`;
+    return t('categoryPage.daysAgo', { count: diffDays });
   };
 
   // Category color mapping
   const getCategoryColor = (categorySlug) => {
     const colors = {
+      'breaking-news': 'bg-red-700',
       politics: 'bg-blue-900',
       economy: 'bg-green-700',
+      'social-affairs': 'bg-purple-800',
       sports: 'bg-orange-600',
+      sport: 'bg-orange-600',
       education: 'bg-purple-700',
       international: 'bg-red-700',
       health: 'bg-teal-600',
+      'health-and-public-welfare': 'bg-teal-700',
       technology: 'bg-indigo-600',
       entertainment: 'bg-pink-600',
     };
@@ -111,7 +98,7 @@ const CategoryPage = () => {
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="text-center">
           <Loader2 className="w-10 h-10 animate-spin text-blue-900 mx-auto mb-4" />
-          <p className="text-neutral-500">Loading articles...</p>
+          <p className="text-neutral-500">{t('categoryPage.loading')}</p>
         </div>
       </div>
     );
@@ -137,7 +124,7 @@ const CategoryPage = () => {
           <h1 className="font-serif text-4xl lg:text-5xl font-bold capitalize">
             {getCategoryName()}
           </h1>
-          {(category?.description || isAmharic) && (
+          {(category?.description || isAmharic) && getCategoryDescription() && (
             <p className="mt-2 text-white/80 text-lg max-w-2xl">
               {getCategoryDescription()}
             </p>
@@ -154,19 +141,23 @@ const CategoryPage = () => {
               onClick={fetchCategoryNews} 
               className="px-6 py-3 bg-blue-900 text-white font-medium rounded-lg hover:bg-blue-800"
             >
-              Try Again
+              {t('categoryPage.tryAgain')}
             </button>
           </div>
         ) : news.length === 0 ? (
           <div className="text-center py-16 bg-white rounded-xl">
             <Newspaper className="w-16 h-16 text-neutral-300 mx-auto mb-4" />
-            <h2 className="font-serif text-2xl font-bold text-neutral-900 mb-2">No Articles Yet</h2>
-            <p className="text-neutral-500 mb-6">There are no news articles in this category yet.</p>
+            <h2 className="font-serif text-2xl font-bold text-neutral-900 mb-2">
+              {t('categoryPage.noArticlesTitle')}
+            </h2>
+            <p className="text-neutral-500 mb-6">
+              {t('categoryPage.noArticlesSubtitle')}
+            </p>
             <Link 
               to="/" 
-              className="px-6 py-3 bg-blue-900 text-white font-medium rounded-lg hover:bg-blue-800"
+              className="inline-block px-6 py-3 bg-blue-900 text-white font-medium rounded-lg hover:bg-blue-800"
             >
-              Return to Homepage
+              {t('categoryPage.returnHome')}
             </Link>
           </div>
         ) : (
@@ -193,7 +184,7 @@ const CategoryPage = () => {
                     <div className="flex items-center gap-3 mb-2">
                       {featuredNews.isBreaking && (
                         <span className="px-2 py-1 bg-red-600 text-white text-xs font-bold uppercase rounded">
-                          Breaking
+                          {t('categoryPage.breaking')}
                         </span>
                       )}
                       <span className="text-sm text-neutral-500 flex items-center">
@@ -236,7 +227,7 @@ const CategoryPage = () => {
                         )}
                         {item.isBreaking && (
                           <span className="absolute top-3 left-3 px-2 py-1 bg-red-600 text-white text-xs font-bold uppercase rounded">
-                            Breaking
+                            {t('categoryPage.breaking')}
                           </span>
                         )}
                       </div>
@@ -274,17 +265,17 @@ const CategoryPage = () => {
                     className="flex items-center px-5 py-2.5 border border-neutral-300 rounded-lg text-neutral-700 hover:bg-neutral-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4 mr-1" />
-                    Previous
+                    {t('categoryPage.previous')}
                   </button>
                   <span className="text-neutral-600 font-medium">
-                    Page {page + 1} of {totalPages}
+                    {t('categoryPage.pageOf', { page: page + 1, total: totalPages })}
                   </span>
                   <button
                     onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
                     disabled={page >= totalPages - 1}
                     className="flex items-center px-5 py-2.5 bg-blue-900 text-white rounded-lg hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
-                    Next
+                    {t('categoryPage.next')}
                     <ChevronRight className="w-4 h-4 ml-1" />
                   </button>
                 </div>

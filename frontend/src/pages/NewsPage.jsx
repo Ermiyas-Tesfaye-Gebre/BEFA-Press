@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Loader2, Newspaper, Clock, Filter } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { newsApi } from '../api/newsApi';
+import { getLocalizedCategoryName } from '../utils/categoryI18n';
 
 const NewsPage = () => {
+  const { t, i18n } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [news, setNews] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -97,7 +100,7 @@ const NewsPage = () => {
                   : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
               }`}
             >
-              All
+              {t('categoryPage.all')}
             </button>
             {categories.map((cat) => (
               <button
@@ -109,7 +112,7 @@ const NewsPage = () => {
                     : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
                 }`}
               >
-                {cat.name}
+                {getLocalizedCategoryName(cat, cat.slug, t, i18n.language)}
               </button>
             ))}
           </div>

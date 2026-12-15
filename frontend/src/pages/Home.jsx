@@ -6,9 +6,23 @@ import categoryApi from '../api/categoryApi';
 import AdRender from '../components/ads/AdRender';
 
 import { useTranslation } from 'react-i18next';
+import { getLocalizedCategoryName } from '../utils/categoryI18n';
 
 const Home = () => {
   const { t, i18n } = useTranslation();
+
+  const getNewsCategoryLabel = (newsItem) => {
+    if (!newsItem?.categoryName) return t('home.hero.latest');
+    const matched = allCategories.find(
+      (c) => c.slug === newsItem.categorySlug || c.name?.toLowerCase() === newsItem.categoryName.toLowerCase()
+    );
+    return getLocalizedCategoryName(
+      matched || { name: newsItem.categoryName, slug: newsItem.categorySlug },
+      newsItem.categorySlug || newsItem.categoryName?.toLowerCase().replace(/\s+/g, '-'),
+      t,
+      i18n.language
+    );
+  };
   // Fetch categories
   const { data: allCategories = [] } = useQuery(
     'home-categories',
@@ -22,7 +36,9 @@ const Home = () => {
   // Find specific categories
   const politicsCategory = allCategories.find(c => c.slug === 'politics' || c.name.toLowerCase() === 'politics');
   const economyCategory = allCategories.find(c => c.slug === 'economy' || c.name.toLowerCase() === 'economy');
-  const sportsCategory = allCategories.find(c => c.slug === 'sports' || c.name.toLowerCase() === 'sports');
+  const sportsCategory = allCategories.find(
+    c => c.slug === 'sports' || c.slug === 'sport' || c.name.toLowerCase() === 'sports' || c.name.toLowerCase() === 'sport'
+  );
 
   // Fetch featured news (most recent)
   const { data: featuredData, isLoading: loadingFeatured } = useQuery(
@@ -121,7 +137,7 @@ const Home = () => {
                       <div className="absolute bottom-0 left-0 right-0 p-6 lg:p-8">
                         <div className="flex items-center gap-3 mb-3">
                           <span className="px-2 py-1 bg-red-600 text-white text-xs font-bold uppercase tracking-wider">
-                            {heroNews.categoryName ? t(`categories.${heroNews.categoryName.toLowerCase().replace(/ & /g, '_').replace(/ /g, '_')}`, heroNews.categoryName) : t('home.hero.latest')}
+                            {getNewsCategoryLabel(heroNews)}
                           </span>
                           <span className="text-white/80 text-sm flex items-center">
                             <Clock className="w-3.5 h-3.5 mr-1" />
@@ -159,7 +175,7 @@ const Home = () => {
                       </div>
                       <div className="flex-1 min-w-0">
                         <span className="text-xs font-bold text-blue-800 uppercase tracking-wide">
-                          {news.categoryName ? t(`categories.${news.categoryName.toLowerCase().replace(/ & /g, '_').replace(/ /g, '_')}`, news.categoryName) : ''}
+                          {news.categoryName ? getNewsCategoryLabel(news) : ''}
                         </span>
                         <h3 className="font-serif font-semibold text-neutral-900 leading-snug mt-1 line-clamp-2 group-hover:text-blue-800 transition-colors">
                           {news.title}
@@ -305,7 +321,7 @@ const Home = () => {
                 <div className="flex items-center justify-between border-b-2 border-orange-600 pb-2 mb-6">
                   <h2 className="font-serif text-2xl font-bold text-orange-700 flex items-center">
                     <span className="w-1.5 h-8 bg-orange-500 mr-3 rounded-full"></span>
-                    Sports
+                    {sportsCategory ? getLocalizedCategoryName(sportsCategory, sportsCategory.slug, t, i18n.language) : t('home.sections.sports')}
                   </h2>
                   <Link 
                     to={`/category/${sportsCategory?.slug || 'sports'}`}
@@ -384,7 +400,7 @@ const Home = () => {
                     to={`/category/${cat.slug}`}
                     className="px-3 py-1.5 bg-neutral-100 hover:bg-blue-900 hover:text-white text-neutral-700 text-sm font-medium rounded-full transition-colors"
                   >
-                    {t(`categories.${cat.slug?.toLowerCase()}`, cat.name)}
+                    {getLocalizedCategoryName(cat, cat.slug, t, i18n.language)}
                   </Link>
                 ))}
               </div>

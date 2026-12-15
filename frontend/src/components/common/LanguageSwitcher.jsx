@@ -4,8 +4,10 @@ import { Globe } from 'lucide-react';
 const LanguageSwitcher = () => {
   const { i18n } = useTranslation();
 
+  const isAmharic = (i18n.language || '').toLowerCase().startsWith('am');
+
   const toggleLanguage = () => {
-    const newLang = i18n.language === 'en' ? 'am' : 'en';
+    const newLang = isAmharic ? 'en' : 'am';
     i18n.changeLanguage(newLang);
   };
 
@@ -17,7 +19,7 @@ const LanguageSwitcher = () => {
     >
       <Globe className="w-4 h-4" />
       <span className="font-display">
-        {i18n.language === 'en' ? 'EN' : 'አማ'}
+        {isAmharic ? 'አማ' : 'EN'}
       </span>
     </button>
   );

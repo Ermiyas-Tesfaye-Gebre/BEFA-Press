@@ -5,9 +5,10 @@ import { Facebook, Twitter, Send, Mail, Phone, MapPin, Youtube, Linkedin, ArrowR
 
 import { useTranslation } from 'react-i18next';
 import BrandLogo from './BrandLogo';
+import { getLocalizedCategoryName } from '../../utils/categoryI18n';
 
 const Footer = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const currentYear = new Date().getFullYear();
   const [contactInfo, setContactInfo] = useState({
     email: 'contact@befapress.com',
@@ -157,7 +158,7 @@ const Footer = () => {
                     to={section.path}
                     className="text-neutral-300 hover:text-white transition-colors text-sm"
                   >
-                    {t(`categories.${section.slug?.toLowerCase()}`, section.name)}
+                    {getLocalizedCategoryName(section, section.slug, t, i18n.language)}
                   </Link>
                 </li>
               ))}

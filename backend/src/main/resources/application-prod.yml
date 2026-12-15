@@ -18,3 +18,6 @@ logging:
 springdoc:
   swagger-ui:
     enabled: false
+
+app:
+  seed-sample-data: false
