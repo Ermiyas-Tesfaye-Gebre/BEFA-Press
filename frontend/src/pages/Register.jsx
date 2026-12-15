@@ -118,7 +118,7 @@ const Register = () => {
 
       {/* Right Panel - Form */}
       <div className="w-full lg:w-3/5 bg-neutral-50 overflow-y-auto">
-        <div className="max-w-xl mx-auto px-6 py-10">
+        <div className="max-w-xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
           {/* Mobile Logo */}
           <div className="lg:hidden text-center mb-8">
             <Link to="/" className="inline-flex items-center justify-center" aria-label="BEFA Press Home">
@@ -138,7 +138,7 @@ const Register = () => {
             ))}
           </div>
 
-          <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-lg p-8">
+          <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-lg p-5 sm:p-8">
             <h1 className="font-serif text-2xl font-bold text-neutral-900 text-center mb-2">
               {step === 1 && t('auth.registerTitle')}
               {step === 2 && "Professional Details"}
@@ -174,7 +174,7 @@ const Register = () => {
                     <input type="tel" name="phoneNumber" value={formData.phoneNumber} onChange={handleChange} required className="w-full pl-11 pr-4 py-3 border border-neutral-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="+251 9XX XXX XXX" />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-neutral-700 mb-1">Password</label>
                     <div className="relative">
@@ -187,7 +187,7 @@ const Register = () => {
                     <input type="password" name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} required className="w-full px-4 py-3 border border-neutral-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="••••••" />
                   </div>
                 </div>
-                <button type="button" onClick={() => setStep(2)} className="w-full py-3 bg-blue-900 text-white font-semibold rounded-xl hover:bg-blue-800 flex items-center justify-center gap-2">
+                <button type="button" onClick={() => setStep(2)} className="w-full min-h-[44px] py-3 bg-blue-900 text-white font-semibold rounded-xl hover:bg-blue-800 flex items-center justify-center gap-2 transition-colors">
                   Continue <ArrowRight className="w-5 h-5" />
                 </button>
               </div>
@@ -216,15 +216,15 @@ const Register = () => {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-2">Verification Method</label>
-                  <div className="flex gap-4">
-                    <label className={`flex-1 p-4 border rounded-xl cursor-pointer transition-colors ${formData.otpMethod === 'EMAIL' ? 'border-blue-500 bg-blue-50' : 'border-neutral-200 hover:border-neutral-300'}`}>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className={`flex items-center min-h-[48px] p-3.5 sm:p-4 border rounded-xl cursor-pointer transition-colors ${formData.otpMethod === 'EMAIL' ? 'border-blue-500 bg-blue-50' : 'border-neutral-200 hover:border-neutral-300'}`}>
                       <input type="radio" name="otpMethod" value="EMAIL" checked={formData.otpMethod === "EMAIL"} onChange={handleChange} className="sr-only" />
                       <div className="flex items-center gap-2">
                         <Mail className={`w-5 h-5 ${formData.otpMethod === 'EMAIL' ? 'text-blue-600' : 'text-neutral-400'}`} />
                         <span className={formData.otpMethod === 'EMAIL' ? 'text-blue-900 font-medium' : 'text-neutral-600'}>Email</span>
                       </div>
                     </label>
-                    <label className={`flex-1 p-4 border rounded-xl cursor-pointer transition-colors ${formData.otpMethod === 'SMS' ? 'border-blue-500 bg-blue-50' : 'border-neutral-200 hover:border-neutral-300'}`}>
+                    <label className={`flex items-center min-h-[48px] p-3.5 sm:p-4 border rounded-xl cursor-pointer transition-colors ${formData.otpMethod === 'SMS' ? 'border-blue-500 bg-blue-50' : 'border-neutral-200 hover:border-neutral-300'}`}>
                       <input type="radio" name="otpMethod" value="SMS" checked={formData.otpMethod === "SMS"} onChange={handleChange} className="sr-only" />
                       <div className="flex items-center gap-2">
                         <Phone className={`w-5 h-5 ${formData.otpMethod === 'SMS' ? 'text-blue-600' : 'text-neutral-400'}`} />
@@ -233,9 +233,9 @@ const Register = () => {
                     </label>
                   </div>
                 </div>
-                <div className="flex gap-3">
-                  <button type="button" onClick={() => setStep(1)} className="flex-1 py-3 border border-neutral-300 text-neutral-700 font-medium rounded-xl hover:bg-neutral-50">Back</button>
-                  <button type="button" onClick={() => setStep(3)} className="flex-1 py-3 bg-blue-900 text-white font-semibold rounded-xl hover:bg-blue-800 flex items-center justify-center gap-2">
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <button type="button" onClick={() => setStep(1)} className="flex-1 min-h-[44px] py-3 border border-neutral-300 text-neutral-700 font-medium rounded-xl hover:bg-neutral-50 transition-colors">Back</button>
+                  <button type="button" onClick={() => setStep(3)} className="flex-1 min-h-[44px] py-3 bg-blue-900 text-white font-semibold rounded-xl hover:bg-blue-800 flex items-center justify-center gap-2 transition-colors">
                     Continue <ArrowRight className="w-5 h-5" />
                   </button>
                 </div>
@@ -261,12 +261,12 @@ const Register = () => {
                   onUploadingChange={setIsUploadingDoc}
                 />
 
-                <div className="flex gap-3">
-                  <button type="button" onClick={() => setStep(2)} className="flex-1 py-3 border border-neutral-300 text-neutral-700 font-medium rounded-xl hover:bg-neutral-50">Back</button>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <button type="button" onClick={() => setStep(2)} className="flex-1 min-h-[44px] py-3 border border-neutral-300 text-neutral-700 font-medium rounded-xl hover:bg-neutral-50 transition-colors">Back</button>
                   <button
                     type="submit"
                     disabled={isLoading || isUploadingDoc || !nationalIdDoc?.publicId}
-                    className="flex-1 py-3 bg-blue-900 text-white font-semibold rounded-xl hover:bg-blue-800 disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="flex-1 min-h-[44px] py-3 bg-blue-900 text-white font-semibold rounded-xl hover:bg-blue-800 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
                   >
                     {isLoading ? <><Loader2 className="w-5 h-5 animate-spin" /> Submitting...</> : <>Complete Registration</>}
                   </button>

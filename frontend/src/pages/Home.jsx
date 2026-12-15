@@ -97,10 +97,27 @@ const Home = () => {
 
   if (loadingFeatured) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="w-10 h-10 animate-spin text-blue-900 mx-auto mb-4" />
-          <p className="text-neutral-500 font-medium">Loading latest news...</p>
+      <div className="min-h-screen bg-neutral-50">
+        <div className="bg-white border-b border-neutral-200">
+          <div className="max-w-7xl mx-auto px-4 py-6 sm:py-8">
+            <div className="grid grid-cols-12 gap-6">
+              <div className="col-span-12 lg:col-span-7">
+                <div className="skeleton aspect-[16/10] w-full rounded-lg" />
+              </div>
+              <div className="col-span-12 lg:col-span-5 space-y-4">
+                {[...Array(3)].map((_, i) => (
+                  <div key={i} className="flex gap-4 pb-4 border-b border-neutral-100 last:border-0">
+                    <div className="skeleton w-24 sm:w-28 h-20 rounded flex-shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <div className="skeleton h-3 w-16" />
+                      <div className="skeleton h-5 w-full" />
+                      <div className="skeleton h-3 w-20" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -109,7 +126,7 @@ const Home = () => {
   return (
     <div className="min-h-screen bg-neutral-50">
       {/* Hero Banner Ad — Major Campaigns */}
-      <div className="max-w-7xl mx-auto px-4 pt-6">
+      <div className="max-w-7xl mx-auto px-4 pt-4 sm:pt-6">
         <AdRender zone="HERO_BANNER" />
       </div>
 
@@ -117,11 +134,11 @@ const Home = () => {
           HERO SECTION - Guardian/BBC Style Grid Layout
       ═══════════════════════════════════════════════════════════════════════ */}
       <section className="bg-white border-b border-neutral-200">
-        <div className="max-w-7xl mx-auto px-4 py-8">
-          <div className="grid grid-cols-12 gap-6">
+        <div className="max-w-7xl mx-auto px-4 py-5 sm:py-8">
+          <div className="grid grid-cols-12 gap-5 sm:gap-6">
             
             {/* Main Featured Story - Large Left */}
-            <div className="col-span-12 lg:col-span-7">
+            <div className="col-span-12 lg:col-span-7 min-w-0">
               {heroNews && (
                 <article className="group relative">
                   <Link to={`/news/${heroNews.slug || heroNews.id}`}>
@@ -131,23 +148,23 @@ const Home = () => {
                         alt={heroNews.title}
                         className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
                       
                       {/* Content Overlay */}
-                      <div className="absolute bottom-0 left-0 right-0 p-6 lg:p-8">
-                        <div className="flex items-center gap-3 mb-3">
-                          <span className="px-2 py-1 bg-red-600 text-white text-xs font-bold uppercase tracking-wider">
+                      <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6 lg:p-8">
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
+                          <span className="px-2 py-1 bg-red-600 text-white text-[11px] sm:text-xs font-bold uppercase tracking-wider rounded-sm">
                             {getNewsCategoryLabel(heroNews)}
                           </span>
-                          <span className="text-white/80 text-sm flex items-center">
+                          <span className="text-white/85 text-xs sm:text-sm flex items-center">
                             <Clock className="w-3.5 h-3.5 mr-1" />
                             {formatTimeAgo(heroNews.publishedAt)}
                           </span>
                         </div>
-                        <h1 className="text-2xl lg:text-4xl font-serif font-bold text-white leading-tight mb-3 group-hover:underline decoration-2 underline-offset-4">
+                        <h1 className="text-xl sm:text-2xl lg:text-4xl font-serif font-bold text-white leading-tight mb-1.5 sm:mb-3 group-hover:underline decoration-2 underline-offset-4 line-clamp-3">
                           {heroNews.title}
                         </h1>
-                        <p className="text-white/90 text-base lg:text-lg line-clamp-2 max-w-2xl">
+                        <p className="hidden sm:line-clamp-2 text-white/90 text-sm sm:text-base lg:text-lg max-w-2xl">
                           {heroNews.excerpt}
                         </p>
                       </div>
@@ -158,15 +175,15 @@ const Home = () => {
             </div>
 
             {/* Secondary Stories - Right Column Grid */}
-            <div className="col-span-12 lg:col-span-5">
+            <div className="col-span-12 lg:col-span-5 min-w-0">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
                 {secondaryNews.map((news, index) => (
                   <article 
                     key={news.id} 
                     className={`group ${index < 2 ? 'border-b border-neutral-200 pb-4' : ''}`}
                   >
-                    <Link to={`/news/${news.slug || news.id}`} className="flex gap-4">
-                      <div className="flex-shrink-0 w-28 h-20 lg:w-32 lg:h-24 overflow-hidden rounded">
+                    <Link to={`/news/${news.slug || news.id}`} className="flex gap-3 sm:gap-4 min-h-[44px]">
+                      <div className="flex-shrink-0 w-24 h-20 sm:w-28 sm:h-20 lg:w-32 lg:h-24 overflow-hidden rounded">
                         <img
                           src={news.coverImage || 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=300'}
                           alt={news.title}
@@ -194,7 +211,7 @@ const Home = () => {
       </section>
 
       {/* Ad Banner */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
+      <div className="max-w-7xl mx-auto px-4 py-4 sm:py-6">
         <AdRender zone="LEADERBOARD" />
         <AdRender zone="HOME_BANNER" />
       </div>
@@ -202,24 +219,24 @@ const Home = () => {
       {/* ═══════════════════════════════════════════════════════════════════════
           MAIN CONTENT GRID - Three Column Layout
       ═══════════════════════════════════════════════════════════════════════ */}
-      <section className="max-w-7xl mx-auto px-4 py-8">
-        <div className="grid grid-cols-12 gap-8">
+      <section className="max-w-7xl mx-auto px-4 py-6 sm:py-8">
+        <div className="grid grid-cols-12 gap-6 lg:gap-8">
           
           {/* LEFT COLUMN - Major Category (Politics) */}
-          <div className="col-span-12 lg:col-span-8">
+          <div className="col-span-12 lg:col-span-8 min-w-0">
             
             {/* Politics Section */}
-            <div className="mb-12">
-              <div className="flex items-center justify-between border-b-2 border-blue-900 pb-2 mb-6">
-                <h2 className="font-serif text-2xl font-bold text-blue-900 flex items-center">
-                  <span className="w-1.5 h-8 bg-red-600 mr-3 rounded-full"></span>
+            <div className="mb-10 sm:mb-12">
+              <div className="flex items-center justify-between border-b-2 border-blue-900 pb-2 mb-5 sm:mb-6">
+                <h2 className="font-serif text-xl sm:text-2xl font-bold text-blue-900 flex items-center">
+                  <span className="w-1.5 h-7 sm:h-8 bg-red-600 mr-2.5 sm:mr-3 rounded-full"></span>
                   {t('home.sections.politics')}
                 </h2>
                 <Link 
                   to={`/category/${politicsCategory?.slug || 'politics'}`}
-                  className="text-blue-800 hover:text-blue-600 font-medium text-sm flex items-center group"
+                  className="text-blue-800 hover:text-blue-600 font-medium text-sm inline-flex items-center min-h-[44px] group whitespace-nowrap"
                 >
-                  See all
+                  {t('home.seeAll', 'See all')}
                   <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
                 </Link>
               </div>
@@ -229,22 +246,22 @@ const Home = () => {
                   {/* Featured Politics Article */}
                   <article className="md:col-span-2 group">
                     <Link to={`/news/${politicsNews[0]?.slug || politicsNews[0]?.id}`} className="block">
-                      <div className="aspect-[21/9] overflow-hidden rounded-lg mb-4">
+                      <div className="aspect-[16/9] sm:aspect-[21/9] overflow-hidden rounded-lg mb-4">
                         <img
                           src={politicsNews[0]?.coverImage || 'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?w=800'}
                           alt={politicsNews[0]?.title}
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                       </div>
-                      <h3 className="font-serif text-2xl font-bold text-neutral-900 group-hover:text-blue-800 transition-colors leading-tight">
+                      <h3 className="font-serif text-xl sm:text-2xl font-bold text-neutral-900 group-hover:text-blue-800 transition-colors leading-tight">
                         {politicsNews[0]?.title}
                       </h3>
-                      <p className="text-neutral-600 mt-2 line-clamp-2 text-lg">
+                      <p className="text-neutral-600 mt-2 line-clamp-2 text-base sm:text-lg">
                         {politicsNews[0]?.excerpt}
                       </p>
-                      <div className="flex items-center gap-4 mt-3 text-sm text-neutral-500">
+                      <div className="flex items-center gap-4 mt-3 text-xs sm:text-sm text-neutral-500">
                         <span className="flex items-center"><Clock className="w-4 h-4 mr-1" /> {formatTimeAgo(politicsNews[0]?.publishedAt)}</span>
-                        <span className="flex items-center"><Eye className="w-4 h-4 mr-1" /> {politicsNews[0]?.viewCount || 0} views</span>
+                        <span className="flex items-center"><Eye className="w-4 h-4 mr-1" /> {politicsNews[0]?.viewCount || 0} {t('home.views', 'views')}</span>
                       </div>
                     </Link>
                   </article>
@@ -253,7 +270,7 @@ const Home = () => {
                   {politicsNews.slice(1, 4).map((news) => (
                     <article key={news.id} className="group border-t border-neutral-200 pt-4">
                       <Link to={`/news/${news.slug || news.id}`}>
-                        <h4 className="font-serif font-semibold text-neutral-900 group-hover:text-blue-800 transition-colors line-clamp-2 text-lg">
+                        <h4 className="font-serif font-semibold text-neutral-900 group-hover:text-blue-800 transition-colors line-clamp-2 text-base sm:text-lg">
                           {news.title}
                         </h4>
                         <p className="text-neutral-500 text-sm mt-1 line-clamp-2">{news.excerpt}</p>
@@ -263,7 +280,7 @@ const Home = () => {
                   ))}
                 </div>
               ) : (
-                <p className="text-neutral-500 text-center py-8">No politics news available</p>
+                <p className="text-neutral-500 text-center py-8 bg-white rounded-xl border border-neutral-100">{t('home.noPoliticsNews', 'No politics news available')}</p>
               )}
             </div>
 
@@ -273,25 +290,25 @@ const Home = () => {
             </div>
 
             {/* Economy Section */}
-            <div className="mb-12">
-              <div className="flex items-center justify-between border-b-2 border-green-700 pb-2 mb-6">
-                <h2 className="font-serif text-2xl font-bold text-green-800 flex items-center">
-                  <span className="w-1.5 h-8 bg-yellow-500 mr-3 rounded-full"></span>
+            <div className="mb-10 sm:mb-12">
+              <div className="flex items-center justify-between border-b-2 border-green-700 pb-2 mb-5 sm:mb-6">
+                <h2 className="font-serif text-xl sm:text-2xl font-bold text-green-800 flex items-center">
+                  <span className="w-1.5 h-7 sm:h-8 bg-yellow-500 mr-2.5 sm:mr-3 rounded-full"></span>
                   {t('home.sections.economy')}
                 </h2>
                 <Link 
                   to={`/category/${economyCategory?.slug || 'economy'}`}
-                  className="text-green-700 hover:text-green-600 font-medium text-sm flex items-center group"
+                  className="text-green-700 hover:text-green-600 font-medium text-sm inline-flex items-center min-h-[44px] group whitespace-nowrap"
                 >
-                  See all
+                  {t('home.seeAll', 'See all')}
                   <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
                 </Link>
               </div>
               
               {economyNews.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {economyNews.slice(0, 4).map((news, index) => (
-                    <article key={news.id} className="group flex gap-4">
+                  {economyNews.slice(0, 4).map((news) => (
+                    <article key={news.id} className="group flex gap-3 sm:gap-4">
                       <div className="flex-shrink-0 w-24 h-24 overflow-hidden rounded-lg">
                         <img
                           src={news.coverImage || 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=200'}
@@ -299,7 +316,7 @@ const Home = () => {
                           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                         />
                       </div>
-                      <div className="flex-1">
+                      <div className="flex-1 min-w-0">
                         <Link to={`/news/${news.slug || news.id}`}>
                           <h4 className="font-serif font-semibold text-neutral-900 group-hover:text-green-700 transition-colors line-clamp-2">
                             {news.title}
@@ -311,7 +328,7 @@ const Home = () => {
                   ))}
                 </div>
               ) : (
-                <p className="text-neutral-500 text-center py-8">No economy news available</p>
+                <p className="text-neutral-500 text-center py-8 bg-white rounded-xl border border-neutral-100">{t('home.noEconomyNews', 'No economy news available')}</p>
               )}
             </div>
 
@@ -325,9 +342,9 @@ const Home = () => {
                   </h2>
                   <Link 
                     to={`/category/${sportsCategory?.slug || 'sports'}`}
-                    className="text-orange-600 hover:text-orange-500 font-medium text-sm flex items-center group"
+                    className="text-orange-600 hover:text-orange-500 font-medium text-sm inline-flex items-center min-h-[44px] group whitespace-nowrap"
                   >
-                    See all
+                    {t('home.seeAll', 'See all')}
                     <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
                   </Link>
                 </div>
@@ -398,7 +415,7 @@ const Home = () => {
                   <Link
                     key={cat.id}
                     to={`/category/${cat.slug}`}
-                    className="px-3 py-1.5 bg-neutral-100 hover:bg-blue-900 hover:text-white text-neutral-700 text-sm font-medium rounded-full transition-colors"
+                    className="inline-flex items-center min-h-[40px] px-3.5 py-1.5 bg-neutral-100 hover:bg-blue-900 hover:text-white text-neutral-700 text-sm font-medium rounded-full transition-colors"
                   >
                     {getLocalizedCategoryName(cat, cat.slug, t, i18n.language)}
                   </Link>

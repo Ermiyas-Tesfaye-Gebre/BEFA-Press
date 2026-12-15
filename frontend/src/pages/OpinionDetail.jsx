@@ -164,8 +164,29 @@ const OpinionDetail = () => {
 
   if (loading) {
     return (
-      <div className="container-fluid py-16 flex justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
+      <div className="min-h-screen bg-neutral-50">
+        <div className="bg-white border-b">
+          <div className="container-fluid py-4">
+            <div className="skeleton h-5 w-36" />
+          </div>
+        </div>
+        <div className="container-fluid py-8">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <div className="lg:col-span-3 bg-white rounded-xl shadow-sm p-6 sm:p-10 space-y-4">
+              <div className="skeleton h-56 sm:h-72 w-full" />
+              <div className="skeleton h-9 w-4/5" />
+              <div className="skeleton h-4 w-48" />
+              <div className="skeleton h-4 w-full" />
+              <div className="skeleton h-4 w-5/6" />
+            </div>
+            <div className="lg:col-span-1 space-y-4">
+              <div className="bg-white rounded-xl shadow-sm p-6 space-y-3">
+                <div className="skeleton h-6 w-32" />
+                <div className="skeleton h-16 w-full" />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -174,7 +195,7 @@ const OpinionDetail = () => {
     return (
       <div className="container-fluid py-16 text-center">
         <BookOpen className="w-16 h-16 text-neutral-300 mx-auto mb-4" />
-        <h2 className="text-2xl font-display font-bold text-neutral-900 mb-2">
+        <h2 className="text-xl sm:text-2xl font-display font-bold text-neutral-900 mb-2">
           Opinion Not Found
         </h2>
         <p className="text-neutral-600 mb-6">{error}</p>
@@ -189,10 +210,10 @@ const OpinionDetail = () => {
     <div className="min-h-screen bg-neutral-50">
       {/* Header */}
       <div className="bg-white border-b">
-        <div className="container-fluid py-4">
+        <div className="container-fluid py-3">
           <Link 
             to="/opinions" 
-            className="inline-flex items-center text-primary-600 hover:text-primary-700 font-medium"
+            className="inline-flex items-center min-h-[44px] text-primary-600 hover:text-primary-700 font-medium"
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to Opinions
@@ -200,14 +221,14 @@ const OpinionDetail = () => {
         </div>
       </div>
 
-      <article className="container-fluid py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <article className="container-fluid py-6 sm:py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8">
           {/* Main Content */}
-          <div className="lg:col-span-3">
+          <div className="lg:col-span-3 min-w-0">
             <div className="bg-white rounded-xl shadow-sm overflow-hidden">
               {/* Cover Image */}
               {opinion.coverImage && (
-                <div className="w-full h-64 lg:h-80 overflow-hidden">
+                <div className="w-full aspect-[16/9] sm:h-64 lg:h-80 overflow-hidden">
                   <img 
                     src={opinion.coverImage} 
                     alt={opinion.title}
@@ -217,9 +238,9 @@ const OpinionDetail = () => {
                 </div>
               )}
               
-              <div className="p-6 lg:p-10">
+              <div className="p-4 sm:p-6 lg:p-10">
                 {/* Title */}
-                <h1 className="font-display font-bold text-3xl lg:text-4xl text-neutral-900 mb-6">
+                <h1 className="font-display font-bold text-2xl sm:text-3xl lg:text-4xl text-neutral-900 mb-4 sm:mb-6 leading-tight break-words">
                   {opinion.title}
                 </h1>
 

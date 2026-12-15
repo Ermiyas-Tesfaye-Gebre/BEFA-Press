@@ -71,15 +71,16 @@ const ShareExportPanel = ({
   if (compact) {
     // Compact inline layout
     return (
-      <div className="flex items-center space-x-2">
-        <span className="text-sm text-neutral-500 mr-2">Share:</span>
+      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <span className="text-sm text-neutral-500 mr-1">Share:</span>
         <a 
           href={socialLinks.facebook} 
           target="_blank" 
           rel="noopener noreferrer"
           onClick={() => handleShareClick('FACEBOOK')}
-          className="p-1.5 text-neutral-600 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
+          className="min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] inline-flex items-center justify-center text-neutral-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
           title="Share on Facebook"
+          aria-label="Share on Facebook"
         >
           <Facebook className="w-4 h-4" />
         </a>
@@ -88,8 +89,9 @@ const ShareExportPanel = ({
           target="_blank" 
           rel="noopener noreferrer"
           onClick={() => handleShareClick('TWITTER')}
-          className="p-1.5 text-neutral-600 hover:text-sky-500 hover:bg-sky-50 rounded transition-colors"
+          className="min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] inline-flex items-center justify-center text-neutral-600 hover:text-sky-500 hover:bg-sky-50 rounded-lg transition-colors"
           title="Share on Twitter"
+          aria-label="Share on Twitter"
         >
           <Twitter className="w-4 h-4" />
         </a>
@@ -98,8 +100,9 @@ const ShareExportPanel = ({
           target="_blank" 
           rel="noopener noreferrer"
           onClick={() => handleShareClick('LINKEDIN')}
-          className="p-1.5 text-neutral-600 hover:text-blue-700 hover:bg-blue-50 rounded transition-colors"
+          className="min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] inline-flex items-center justify-center text-neutral-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors"
           title="Share on LinkedIn"
+          aria-label="Share on LinkedIn"
         >
           <Linkedin className="w-4 h-4" />
         </a>
@@ -108,15 +111,18 @@ const ShareExportPanel = ({
           target="_blank" 
           rel="noopener noreferrer"
           onClick={() => handleShareClick('WHATSAPP')}
-          className="p-1.5 text-neutral-600 hover:text-green-600 hover:bg-green-50 rounded transition-colors"
+          className="min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] inline-flex items-center justify-center text-neutral-600 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
           title="Share on WhatsApp"
+          aria-label="Share on WhatsApp"
         >
           <MessageCircle className="w-4 h-4" />
         </a>
         <button 
+          type="button"
           onClick={copyLink}
-          className="p-1.5 text-neutral-600 hover:text-primary-600 hover:bg-primary-50 rounded transition-colors"
+          className="min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] inline-flex items-center justify-center text-neutral-600 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
           title={copied ? 'Copied!' : 'Copy link'}
+          aria-label={copied ? 'Copied link' : 'Copy link'}
         >
           {copied ? <Check className="w-4 h-4 text-green-500" /> : <LinkIcon className="w-4 h-4" />}
         </button>
@@ -126,7 +132,7 @@ const ShareExportPanel = ({
 
   // Full panel layout
   return (
-    <div className="bg-white rounded-xl shadow-sm p-6">
+    <div className="bg-white rounded-xl shadow-sm p-5 sm:p-6">
       <h3 className="font-display font-bold text-lg mb-4 flex items-center">
         <Share2 className="w-5 h-5 mr-2 text-primary-600" />
         Share & Export
@@ -139,8 +145,9 @@ const ShareExportPanel = ({
           target="_blank" 
           rel="noopener noreferrer"
           onClick={() => handleShareClick('FACEBOOK')}
-          className="flex flex-col items-center p-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          className="flex flex-col items-center justify-center min-h-[44px] p-2.5 sm:p-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           title="Facebook"
+          aria-label="Share on Facebook"
         >
           <Facebook className="w-5 h-5" />
         </a>
@@ -149,8 +156,9 @@ const ShareExportPanel = ({
           target="_blank" 
           rel="noopener noreferrer"
           onClick={() => handleShareClick('TWITTER')}
-          className="flex flex-col items-center p-3 bg-sky-500 text-white rounded-lg hover:bg-sky-600 transition-colors"
+          className="flex flex-col items-center justify-center min-h-[44px] p-2.5 sm:p-3 bg-sky-500 text-white rounded-lg hover:bg-sky-600 transition-colors"
           title="Twitter"
+          aria-label="Share on Twitter"
         >
           <Twitter className="w-5 h-5" />
         </a>
@@ -159,8 +167,9 @@ const ShareExportPanel = ({
           target="_blank" 
           rel="noopener noreferrer"
           onClick={() => handleShareClick('LINKEDIN')}
-          className="flex flex-col items-center p-3 bg-blue-700 text-white rounded-lg hover:bg-blue-800 transition-colors"
+          className="flex flex-col items-center justify-center min-h-[44px] p-2.5 sm:p-3 bg-blue-700 text-white rounded-lg hover:bg-blue-800 transition-colors"
           title="LinkedIn"
+          aria-label="Share on LinkedIn"
         >
           <Linkedin className="w-5 h-5" />
         </a>
@@ -169,14 +178,16 @@ const ShareExportPanel = ({
           target="_blank" 
           rel="noopener noreferrer"
           onClick={() => handleShareClick('WHATSAPP')}
-          className="flex flex-col items-center p-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+          className="flex flex-col items-center justify-center min-h-[44px] p-2.5 sm:p-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
           title="WhatsApp"
+          aria-label="Share on WhatsApp"
         >
           <MessageCircle className="w-5 h-5" />
         </a>
         <button 
+          type="button"
           onClick={copyLink}
-          className={`flex flex-col items-center p-3 rounded-lg transition-colors ${
+          className={`flex flex-col items-center justify-center min-h-[44px] p-2.5 sm:p-3 rounded-lg transition-colors ${
             copied 
               ? 'bg-green-500 text-white' 
               : 'bg-neutral-200 text-neutral-700 hover:bg-neutral-300'

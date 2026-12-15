@@ -12,7 +12,12 @@
     "profile": "My Profile",
     "logout": "Logout",
     "dashboard": "Dashboard",
-    "edition": "Ethiopian Edition"
+    "edition": "Ethiopian Edition",
+    "subscribe": "Subscribe",
+    "search": "Search articles",
+    "searchPlaceholder": "Search news & opinions...",
+    "menu": "Menu",
+    "close": "Close"
   },
   "footer": {
     "description": "Breaking Ethiopian Facts & Articles. Your trusted source for Ethiopian news, politics, economy, and expert opinions.",
@@ -62,7 +67,11 @@
       "sports": "Sports",
       "technology": "Technology",
       "culture": "Culture"
-    }
+    },
+    "seeAll": "See All",
+    "noPoliticsNews": "No politics news available yet.",
+    "noEconomyNews": "No economy news available yet.",
+    "views": "views"
   },
   "categories": {
     "politics": "Politics",
@@ -134,7 +143,10 @@
     "aboutTitle": "About Opinion Section",
     "aboutDescription": "The Opinion section features analysis and commentary from verified intellectuals, academics, and industry experts. Views expressed are the authors' own.",
     "contribute": "Want to contribute?",
-    "apply": "Apply as an Intellectual"
+    "apply": "Apply as an Intellectual",
+    "loadError": "Failed to load opinions",
+    "noOpinionsTitle": "No Opinions Yet",
+    "noOpinionsSubtitle": "Check back later for expert analysis and commentary."
   },
   "news": {
     "readTime": "min read",

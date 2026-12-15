@@ -57,15 +57,16 @@ const OpinionPage = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-neutral-50 flex items-center justify-center">
-        <div className="text-center">
+      <div className="min-h-screen bg-neutral-50 flex items-center justify-center px-4">
+        <div className="text-center max-w-md">
           <BookOpen className="w-16 h-16 text-neutral-300 mx-auto mb-4" />
-          <p className="text-red-600 mb-4">{error}</p>
+          <p className="text-red-600 mb-4">{t('opinions.loadError', error)}</p>
           <button 
+            type="button"
             onClick={fetchOpinions}
-            className="px-6 py-3 bg-blue-900 text-white font-medium rounded-lg hover:bg-blue-800"
+            className="inline-flex items-center justify-center min-h-[44px] px-6 py-3 bg-blue-900 text-white font-medium rounded-lg hover:bg-blue-800 transition-colors"
           >
-            Try Again
+            {t('categoryPage.tryAgain', 'Try Again')}
           </button>
         </div>
       </div>
@@ -76,17 +77,17 @@ const OpinionPage = () => {
     <div className="min-h-screen bg-neutral-50">
       {/* Hero Header */}
       <section className="bg-gradient-to-r from-neutral-900 via-neutral-800 to-neutral-900 text-white">
-        <div className="max-w-7xl mx-auto px-4 py-12 lg:py-16">
-          <div className="flex items-center gap-4 mb-4">
-            <div className="w-12 h-12 bg-yellow-500 rounded-lg flex items-center justify-center">
-              <PenLine className="w-6 h-6 text-neutral-900" />
+        <div className="max-w-7xl mx-auto px-4 py-8 sm:py-12 lg:py-16">
+          <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 bg-yellow-500 rounded-lg flex items-center justify-center flex-shrink-0">
+              <PenLine className="w-5 h-5 sm:w-6 sm:h-6 text-neutral-900" />
             </div>
-            <div>
-              <h1 className="font-serif text-4xl lg:text-5xl font-bold">{t('opinions.pageTitle')}</h1>
-              <p className="text-neutral-400 mt-1">{t('opinions.pageSubtitle')}</p>
+            <div className="min-w-0">
+              <h1 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-bold leading-tight">{t('opinions.pageTitle')}</h1>
+              <p className="text-neutral-400 mt-1 text-sm sm:text-base">{t('opinions.pageSubtitle')}</p>
             </div>
           </div>
-          <p className="text-neutral-300 text-lg max-w-2xl mt-4">
+          <p className="text-neutral-300 text-sm sm:text-base lg:text-lg max-w-2xl mt-3 sm:mt-4 leading-relaxed">
             {t('opinions.pageDescription')}
           </p>
         </div>
@@ -118,9 +119,9 @@ const OpinionPage = () => {
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                     </div>
-                    <div className="p-6 flex flex-col justify-center">
+                    <div className="p-4 sm:p-6 flex flex-col justify-center">
                       <span className="text-xs font-bold text-yellow-600 uppercase tracking-wider mb-2">Featured Opinion</span>
-                      <h3 className="font-serif text-2xl font-bold text-neutral-900 group-hover:text-blue-800 transition-colors mb-3">
+                      <h3 className="font-serif text-xl sm:text-2xl font-bold text-neutral-900 group-hover:text-blue-800 transition-colors mb-3 leading-snug">
                         {featuredOpinions[0].title}
                       </h3>
                       <p className="text-neutral-600 line-clamp-3 mb-4">{featuredOpinions[0].excerpt}</p>
@@ -175,10 +176,10 @@ const OpinionPage = () => {
             </div>
             
             {opinions.length === 0 ? (
-              <div className="text-center py-16 bg-white rounded-xl">
+              <div className="text-center py-12 sm:py-16 bg-white rounded-xl px-4">
                 <BookOpen className="w-16 h-16 text-neutral-300 mx-auto mb-4" />
-                <h3 className="font-serif text-xl font-bold text-neutral-900 mb-2">No Opinions Yet</h3>
-                <p className="text-neutral-500">Check back later for expert analysis and commentary.</p>
+                <h3 className="font-serif text-xl font-bold text-neutral-900 mb-2">{t('opinions.noOpinionsTitle', 'No Opinions Yet')}</h3>
+                <p className="text-neutral-500 text-sm sm:text-base">{t('opinions.noOpinionsSubtitle', 'Check back later for expert analysis and commentary.')}</p>
               </div>
             ) : (
               <>
@@ -190,24 +191,26 @@ const OpinionPage = () => {
 
                 {/* Pagination */}
                 {totalPages > 1 && (
-                  <div className="flex items-center justify-center gap-4 mt-10">
+                  <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mt-8 sm:mt-10">
                     <button
+                      type="button"
                       onClick={() => setPage(p => Math.max(0, p - 1))}
                       disabled={page === 0}
-                      className="flex items-center px-5 py-2.5 border border-neutral-300 rounded-lg text-neutral-700 hover:bg-neutral-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      className="inline-flex items-center min-h-[44px] px-4 sm:px-5 py-2.5 border border-neutral-300 rounded-lg text-neutral-700 hover:bg-neutral-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
                       <ChevronLeft className="w-4 h-4 mr-1" />
-                      Previous
+                      {t('categoryPage.previous', 'Previous')}
                     </button>
-                    <span className="text-neutral-600 font-medium">
-                      Page {page + 1} of {totalPages}
+                    <span className="text-sm sm:text-base text-neutral-600 font-medium px-2">
+                      {t('categoryPage.pageOf', { page: page + 1, total: totalPages, defaultValue: `Page ${page + 1} of ${totalPages}` })}
                     </span>
                     <button
+                      type="button"
                       onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
                       disabled={page >= totalPages - 1}
-                      className="flex items-center px-5 py-2.5 bg-blue-900 text-white rounded-lg hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      className="inline-flex items-center min-h-[44px] px-4 sm:px-5 py-2.5 bg-blue-900 text-white rounded-lg hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
-                      Next
+                      {t('categoryPage.next', 'Next')}
                       <ChevronRight className="w-4 h-4 ml-1" />
                     </button>
                   </div>

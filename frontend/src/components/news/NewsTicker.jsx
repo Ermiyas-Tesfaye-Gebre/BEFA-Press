@@ -1,9 +1,11 @@
 import { useQuery } from 'react-query';
 import { Link } from 'react-router-dom';
 import { Zap, ChevronRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { newsApi } from '../../api/newsApi';
 
 const NewsTicker = () => {
+  const { t } = useTranslation();
   // Fetch breaking news
   const { data: breakingNews = [] } = useQuery(
     'breaking-news-ticker',
@@ -22,27 +24,27 @@ const NewsTicker = () => {
       <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer"></div>
       
       <div className="container-fluid relative">
-        <div className="flex items-center py-2.5">
+        <div className="flex items-center py-2 sm:py-2.5">
           {/* Breaking Badge - Premium Design */}
-          <div className="flex-shrink-0 flex items-center mr-4">
+          <div className="flex-shrink-0 flex items-center mr-2 sm:mr-4">
             {/* Pulsing dot */}
-            <div className="relative mr-2">
-              <span className="absolute inline-flex h-3 w-3 rounded-full bg-white opacity-75 animate-ping"></span>
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-white"></span>
+            <div className="relative mr-1.5 sm:mr-2 hidden sm:block">
+              <span className="absolute inline-flex h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full bg-white opacity-75 animate-ping"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 sm:h-3 sm:w-3 bg-white"></span>
             </div>
             
             {/* Breaking label with gradient background */}
-            <div className="flex items-center space-x-1.5 bg-white text-red-600 px-3 py-1.5 rounded-md font-bold text-xs uppercase tracking-wider shadow-lg">
-              <Zap className="w-3.5 h-3.5 fill-current" />
-              <span>Breaking</span>
+            <div className="flex items-center gap-1 sm:gap-1.5 bg-white text-red-600 px-2 sm:px-3 py-1 sm:py-1.5 rounded-md font-bold text-[11px] sm:text-xs uppercase tracking-wider shadow-sm">
+              <Zap className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-current" />
+              <span>{t('categoryPage.breaking', 'Breaking')}</span>
             </div>
           </div>
 
           {/* Scrolling News Container */}
-          <div className="flex-1 overflow-hidden relative">
+          <div className="flex-1 min-w-0 overflow-hidden relative">
             {/* Fade edges */}
-            <div className="absolute left-0 top-0 bottom-0 w-12 bg-gradient-to-r from-red-600 to-transparent z-10 pointer-events-none"></div>
-            <div className="absolute right-0 top-0 bottom-0 w-12 bg-gradient-to-l from-red-600 to-transparent z-10 pointer-events-none"></div>
+            <div className="absolute left-0 top-0 bottom-0 w-6 sm:w-12 bg-gradient-to-r from-red-600 to-transparent z-10 pointer-events-none"></div>
+            <div className="absolute right-0 top-0 bottom-0 w-6 sm:w-12 bg-gradient-to-l from-red-600 to-transparent z-10 pointer-events-none"></div>
             
             {/* Ticker Content */}
             <div className="news-ticker-content">

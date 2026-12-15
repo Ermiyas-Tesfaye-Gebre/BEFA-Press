@@ -95,10 +95,42 @@ const CategoryPage = () => {
 
   if (loading && page === 0) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="w-10 h-10 animate-spin text-blue-900 mx-auto mb-4" />
-          <p className="text-neutral-500">{t('categoryPage.loading')}</p>
+      <div className="min-h-screen bg-neutral-50">
+        <div className="bg-blue-900 py-8 sm:py-10">
+          <div className="max-w-7xl mx-auto px-4 space-y-3">
+            <div className="h-4 w-36 bg-white/20 rounded animate-pulse" />
+            <div className="h-9 sm:h-11 w-64 max-w-full bg-white/25 rounded animate-pulse" />
+            <div className="h-4 w-96 max-w-full bg-white/15 rounded animate-pulse" />
+          </div>
+        </div>
+        <div className="max-w-7xl mx-auto px-4 py-8 grid grid-cols-12 gap-6 lg:gap-8">
+          <div className="col-span-12 lg:col-span-8 space-y-6">
+            <div className="bg-white rounded-xl overflow-hidden shadow-sm">
+              <div className="skeleton aspect-[16/9] w-full rounded-none" />
+              <div className="p-5 space-y-3">
+                <div className="skeleton h-4 w-24" />
+                <div className="skeleton h-7 w-full" />
+                <div className="skeleton h-4 w-4/5" />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="bg-white rounded-xl overflow-hidden shadow-sm">
+                  <div className="skeleton aspect-[16/10] w-full rounded-none" />
+                  <div className="p-4 space-y-2.5">
+                    <div className="skeleton h-5 w-full" />
+                    <div className="skeleton h-4 w-3/4" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="col-span-12 lg:col-span-4 space-y-4">
+            <div className="bg-white rounded-xl p-6 shadow-sm space-y-3">
+              <div className="skeleton h-6 w-32" />
+              <div className="skeleton h-32 w-full" />
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -113,19 +145,19 @@ const CategoryPage = () => {
     <div className="min-h-screen bg-neutral-50">
       {/* Category Header */}
       <section className={`${getCategoryColor(slug)} text-white`}>
-        <div className="max-w-7xl mx-auto px-4 py-8">
+        <div className="max-w-7xl mx-auto px-4 py-6 sm:py-8 lg:py-10">
           {/* Breadcrumb */}
-          <div className="flex items-center text-sm text-white/70 mb-4">
-            <Link to="/" className="hover:text-white">{t('nav.home')}</Link>
-            <ChevronRight className="w-4 h-4 mx-2" />
-            <span className="text-white font-medium capitalize">{getCategoryName()}</span>
+          <div className="flex flex-wrap items-center gap-y-1 text-xs sm:text-sm text-white/80 mb-3 sm:mb-4">
+            <Link to="/" className="hover:text-white py-1">{t('nav.home')}</Link>
+            <ChevronRight className="w-4 h-4 mx-1.5 sm:mx-2 flex-shrink-0" />
+            <span className="text-white font-medium capitalize break-words">{getCategoryName()}</span>
           </div>
           
-          <h1 className="font-serif text-4xl lg:text-5xl font-bold capitalize">
+          <h1 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-bold capitalize leading-tight break-words">
             {getCategoryName()}
           </h1>
           {(category?.description || isAmharic) && getCategoryDescription() && (
-            <p className="mt-2 text-white/80 text-lg max-w-2xl">
+            <p className="mt-2 sm:mt-3 text-white/85 text-sm sm:text-base lg:text-lg max-w-2xl leading-relaxed">
               {getCategoryDescription()}
             </p>
           )}
@@ -133,37 +165,38 @@ const CategoryPage = () => {
       </section>
 
       {/* Content */}
-      <section className="max-w-7xl mx-auto px-4 py-8">
+      <section className="max-w-7xl mx-auto px-4 py-6 sm:py-8">
         {error ? (
-          <div className="text-center py-12 bg-white rounded-xl">
+          <div className="text-center py-12 bg-white rounded-xl shadow-sm px-4">
             <p className="text-red-600 mb-4">{error}</p>
             <button 
+              type="button"
               onClick={fetchCategoryNews} 
-              className="px-6 py-3 bg-blue-900 text-white font-medium rounded-lg hover:bg-blue-800"
+              className="inline-flex items-center justify-center min-h-[44px] px-6 py-3 bg-blue-900 text-white font-medium rounded-lg hover:bg-blue-800 transition-colors"
             >
               {t('categoryPage.tryAgain')}
             </button>
           </div>
         ) : news.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-xl">
+          <div className="text-center py-12 sm:py-16 bg-white rounded-xl shadow-sm px-4">
             <Newspaper className="w-16 h-16 text-neutral-300 mx-auto mb-4" />
-            <h2 className="font-serif text-2xl font-bold text-neutral-900 mb-2">
+            <h2 className="font-serif text-xl sm:text-2xl font-bold text-neutral-900 mb-2">
               {t('categoryPage.noArticlesTitle')}
             </h2>
-            <p className="text-neutral-500 mb-6">
+            <p className="text-neutral-500 mb-6 max-w-md mx-auto text-sm sm:text-base">
               {t('categoryPage.noArticlesSubtitle')}
             </p>
             <Link 
               to="/" 
-              className="inline-block px-6 py-3 bg-blue-900 text-white font-medium rounded-lg hover:bg-blue-800"
+              className="inline-flex items-center justify-center min-h-[44px] px-6 py-3 bg-blue-900 text-white font-medium rounded-lg hover:bg-blue-800 transition-colors"
             >
               {t('categoryPage.returnHome')}
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-12 gap-8">
+          <div className="grid grid-cols-12 gap-6 lg:gap-8">
             {/* Main Content */}
-            <div className="col-span-12 lg:col-span-8">
+            <div className="col-span-12 lg:col-span-8 min-w-0">
               {/* Featured Article */}
               {featuredNews && (
                 <article className="mb-8 group">
@@ -258,22 +291,24 @@ const CategoryPage = () => {
 
               {/* Pagination */}
               {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-4 mt-10">
+                <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mt-8 sm:mt-10">
                   <button
+                    type="button"
                     onClick={() => setPage(p => Math.max(0, p - 1))}
                     disabled={page === 0}
-                    className="flex items-center px-5 py-2.5 border border-neutral-300 rounded-lg text-neutral-700 hover:bg-neutral-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="inline-flex items-center min-h-[44px] px-4 sm:px-5 py-2.5 border border-neutral-300 rounded-lg text-neutral-700 hover:bg-neutral-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4 mr-1" />
                     {t('categoryPage.previous')}
                   </button>
-                  <span className="text-neutral-600 font-medium">
+                  <span className="text-sm sm:text-base text-neutral-600 font-medium px-2">
                     {t('categoryPage.pageOf', { page: page + 1, total: totalPages })}
                   </span>
                   <button
+                    type="button"
                     onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
                     disabled={page >= totalPages - 1}
-                    className="flex items-center px-5 py-2.5 bg-blue-900 text-white rounded-lg hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="inline-flex items-center min-h-[44px] px-4 sm:px-5 py-2.5 bg-blue-900 text-white rounded-lg hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     {t('categoryPage.next')}
                     <ChevronRight className="w-4 h-4 ml-1" />

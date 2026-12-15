@@ -37,45 +37,45 @@ const Footer = () => {
   const mainSections = [
     { name: 'Politics', slug: 'politics', path: '/category/politics' },
     { name: 'Economy', slug: 'economy', path: '/category/economy' },
-    { name: 'Sports', slug: 'sports', path: '/category/sports' },
+    { name: 'Social Affairs', slug: 'social-affairs', path: '/category/social-affairs' },
     { name: 'International', slug: 'international', path: '/category/international' },
-    { name: 'Education', slug: 'education', path: '/category/education' },
+    { name: 'Sport', slug: 'sport', path: '/category/sport' },
     { name: 'Opinion', slug: 'opinion', path: '/opinions' },
   ];
 
   const aboutLinks = [
-    { name: 'About Us', path: '/about' },
-    { name: 'Contact', path: '/contact' },
-    { name: 'Careers', path: '/careers' },
-    { name: 'Advertise', path: '/advertise' },
+    { name: 'About Us', key: 'about', path: '/about' },
+    { name: 'Contact', key: 'contact', path: '/contact' },
+    { name: 'Careers', key: 'careers', path: '/careers' },
+    { name: 'Advertise', key: 'advertise', path: '/advertise' },
   ];
 
   const legalLinks = [
-    { name: 'Privacy Policy', path: '/privacy' },
-    { name: 'Terms of Service', path: '/terms' },
-    { name: 'Cookie Policy', path: '/cookies' },
-    { name: 'Accessibility', path: '/accessibility' },
+    { name: 'Privacy Policy', key: 'privacy', path: '/privacy' },
+    { name: 'Terms of Service', key: 'terms', path: '/terms' },
+    { name: 'Cookie Policy', key: 'cookies', path: '/cookies' },
+    { name: 'Accessibility', key: 'accessibility', path: '/accessibility' },
   ];
 
   return (
     <footer className="bg-neutral-900 text-white">
       {/* Newsletter Section */}
       <div className="bg-blue-900">
-        <div className="max-w-7xl mx-auto px-4 py-10">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="max-w-7xl mx-auto px-4 py-8 sm:py-10">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5 sm:gap-6">
             <div>
-              <h3 className="font-serif text-2xl font-bold mb-2">{t('footer.newsletter.title')}</h3>
-              <p className="text-blue-200">{t('footer.newsletter.subtitle')}</p>
+              <h3 className="font-serif text-xl sm:text-2xl font-bold mb-1.5 sm:mb-2">{t('footer.newsletter.title')}</h3>
+              <p className="text-blue-200 text-sm sm:text-base">{t('footer.newsletter.subtitle')}</p>
             </div>
-            <form className="flex w-full md:w-auto gap-2">
+            <form className="flex flex-col sm:flex-row w-full md:w-auto gap-2.5">
               <input
                 type="email"
-                placeholder="Enter your email"
-                className="flex-1 md:w-80 px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50"
+                placeholder={t('footer.newsletter.placeholder', 'Enter your email')}
+                className="flex-1 min-h-[44px] md:w-80 px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50"
               />
               <button
                 type="submit"
-                className="px-6 py-3 bg-white text-blue-900 font-semibold rounded-lg hover:bg-blue-50 transition-colors flex items-center"
+                className="min-h-[44px] px-6 py-3 bg-white text-blue-900 font-semibold rounded-lg hover:bg-blue-50 active:scale-[0.98] transition-all inline-flex items-center justify-center whitespace-nowrap"
               >
                 {t('footer.newsletter.button')}
                 <ArrowRight className="w-4 h-4 ml-2" />
@@ -86,11 +86,11 @@ const Footer = () => {
       </div>
 
       {/* Main Footer Content */}
-      <div className="max-w-7xl mx-auto px-4 py-12">
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8">
+      <div className="max-w-7xl mx-auto px-4 py-10 sm:py-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8">
           
           {/* Brand Column */}
-          <div className="col-span-2 md:col-span-4 lg:col-span-1 mb-6 lg:mb-0">
+          <div className="sm:col-span-2 md:col-span-4 lg:col-span-1 mb-2 lg:mb-0">
             <Link to="/" className="inline-block mb-4" aria-label="BEFA Press Home">
               <BrandLogo variant="horizontal" theme="dark" size="md" />
             </Link>
@@ -99,12 +99,12 @@ const Footer = () => {
             </p>
             
             {/* Social Links */}
-            <div className="flex space-x-3">
+            <div className="flex flex-wrap gap-2.5">
               <a
                 href="https://facebook.com/befapress"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-10 h-10 bg-neutral-800 rounded-full flex items-center justify-center hover:bg-blue-600 transition-colors"
+                className="w-11 h-11 bg-neutral-800 rounded-full flex items-center justify-center hover:bg-blue-600 transition-colors"
                 aria-label="Facebook"
               >
                 <Facebook className="w-5 h-5" />
@@ -113,7 +113,7 @@ const Footer = () => {
                 href="https://twitter.com/befapress"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-10 h-10 bg-neutral-800 rounded-full flex items-center justify-center hover:bg-blue-400 transition-colors"
+                className="w-11 h-11 bg-neutral-800 rounded-full flex items-center justify-center hover:bg-blue-400 transition-colors"
                 aria-label="Twitter"
               >
                 <Twitter className="w-5 h-5" />
@@ -122,7 +122,7 @@ const Footer = () => {
                 href="https://youtube.com/@befapress"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-10 h-10 bg-neutral-800 rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
+                className="w-11 h-11 bg-neutral-800 rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
                 aria-label="YouTube"
               >
                 <Youtube className="w-5 h-5" />
@@ -131,7 +131,7 @@ const Footer = () => {
                 href="https://t.me/befapress"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-10 h-10 bg-neutral-800 rounded-full flex items-center justify-center hover:bg-blue-500 transition-colors"
+                className="w-11 h-11 bg-neutral-800 rounded-full flex items-center justify-center hover:bg-blue-500 transition-colors"
                 aria-label="Telegram"
               >
                 <Send className="w-5 h-5" />
@@ -140,7 +140,7 @@ const Footer = () => {
                 href="https://linkedin.com/company/befapress"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-10 h-10 bg-neutral-800 rounded-full flex items-center justify-center hover:bg-blue-700 transition-colors"
+                className="w-11 h-11 bg-neutral-800 rounded-full flex items-center justify-center hover:bg-blue-700 transition-colors"
                 aria-label="LinkedIn"
               >
                 <Linkedin className="w-5 h-5" />
@@ -151,12 +151,12 @@ const Footer = () => {
           {/* Sections */}
           <div>
             <h4 className="font-semibold text-sm uppercase tracking-wider text-neutral-400 mb-4">{t('footer.sections')}</h4>
-            <ul className="space-y-2">
+            <ul className="space-y-1">
               {mainSections.map((section) => (
                 <li key={section.slug}>
                   <Link
                     to={section.path}
-                    className="text-neutral-300 hover:text-white transition-colors text-sm"
+                    className="inline-flex items-center min-h-[36px] text-neutral-300 hover:text-white transition-colors text-sm"
                   >
                     {getLocalizedCategoryName(section, section.slug, t, i18n.language)}
                   </Link>
@@ -168,14 +168,14 @@ const Footer = () => {
           {/* About */}
           <div>
             <h4 className="font-semibold text-sm uppercase tracking-wider text-neutral-400 mb-4">{t('footer.company')}</h4>
-            <ul className="space-y-2">
+            <ul className="space-y-1">
               {aboutLinks.map((link) => (
                 <li key={link.path}>
                   <Link
                     to={link.path}
-                    className="text-neutral-300 hover:text-white transition-colors text-sm"
+                    className="inline-flex items-center min-h-[36px] text-neutral-300 hover:text-white transition-colors text-sm"
                   >
-                    {t(`footer.company_links.${link.name.toLowerCase().replace(' ', '_').replace(' ', '_') === 'about_us' ? 'about' : link.name.toLowerCase()}`, link.name)}
+                    {t(`footer.company_links.${link.key}`, link.name)}
                   </Link>
                 </li>
               ))}
@@ -185,14 +185,14 @@ const Footer = () => {
           {/* Legal */}
           <div>
             <h4 className="font-semibold text-sm uppercase tracking-wider text-neutral-400 mb-4">{t('footer.legal')}</h4>
-            <ul className="space-y-2">
+            <ul className="space-y-1">
               {legalLinks.map((link) => (
                 <li key={link.path}>
                   <Link
                     to={link.path}
-                    className="text-neutral-300 hover:text-white transition-colors text-sm"
+                    className="inline-flex items-center min-h-[36px] text-neutral-300 hover:text-white transition-colors text-sm"
                   >
-                    {t(`footer.legal_links.${link.name.toLowerCase().replace(' ', '_').replace(' ', '_') === 'privacy_policy' ? 'privacy' : link.name.toLowerCase().replace(' ', '_').replace(' ', '_') === 'terms_of_service' ? 'terms' : 'cookies'}`, link.name)}
+                    {t(`footer.legal_links.${link.key}`, link.name)}
                   </Link>
                 </li>
               ))}

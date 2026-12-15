@@ -12,7 +12,12 @@
     "profile": "የግል ገጽ",
     "logout": "ውጣ",
     "dashboard": "ዳሽቦርድ",
-    "edition": "የኢትዮጵያ እትም"
+    "edition": "የኢትዮጵያ እትም",
+    "subscribe": "ይመዝገቡ",
+    "search": "ጽሑፎችን ፈልግ",
+    "searchPlaceholder": "ዜና እና አስተያየት ይፈልጉ...",
+    "menu": "ምናሌ",
+    "close": "ዝጋ"
   },
   "footer": {
     "description": "ሰበር የኢትዮጵያ እውነታዎች እና ጽሑፎች። ለኢትዮጵያ ዜና፣ ፖለቲካ፣ ኢኮኖሚ እና የባለሙያ አስተያየቶች ታማኝ ምንጭዎ።",
@@ -62,7 +67,11 @@
       "sports": "ስፖርት",
       "technology": "ቴክኖሎጂ",
       "culture": "ባህል"
-    }
+    },
+    "seeAll": "ሁሉንም ይመልከቱ",
+    "noPoliticsNews": "እስካሁን የፖለቲካ ዜና የለም።",
+    "noEconomyNews": "እስካሁን የኢኮኖሚ ዜና የለም።",
+    "views": "እይታዎች"
   },
   "categories": {
     "politics": "ፖለቲካ",
@@ -138,7 +147,10 @@
     "aboutTitle": "ስለ አስተያየት ክፍሉ",
     "aboutDescription": "ይህ ክፍል ከተረጋገጡ ምሁራን እና ባለሙያዎች የሚቀርቡ ትንታኔዎችን የያዘ ነው። የቀረቡት ሃሳቦች የጸሐፊዎቹን አመለካከት ብቻ ያንፀባርቃሉ።",
     "contribute": "መሳተፍ ይፈልጋሉ?",
-    "apply": "እንደ ምሁር ይመዝገቡ →"
+    "apply": "እንደ ምሁር ይመዝገቡ →",
+    "loadError": "አስተያየቶችን መጫን አልተቻለም",
+    "noOpinionsTitle": "እስካሁን ምንም አስተያየት የለም",
+    "noOpinionsSubtitle": "ለባለሙያ ትንታኔዎች እና አስተያየቶች ቆይተው ይመለሱ።"
   },
   "news": {
     "readTime": "ደቂቃ ንባብ",

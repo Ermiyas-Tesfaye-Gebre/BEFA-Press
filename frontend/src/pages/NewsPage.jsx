@@ -68,8 +68,30 @@ const NewsPage = () => {
 
   if (loading && page === 0) {
     return (
-      <div className="container-fluid py-16 flex justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
+      <div className="min-h-screen bg-neutral-50">
+        <div className="bg-white border-b">
+          <div className="container-fluid py-8 space-y-4">
+            <div className="skeleton h-8 w-44" />
+            <div className="skeleton h-4 w-80 max-w-full" />
+            <div className="flex gap-2 overflow-hidden">
+              <div className="skeleton h-10 w-20 rounded-full flex-shrink-0" />
+              <div className="skeleton h-10 w-24 rounded-full flex-shrink-0" />
+              <div className="skeleton h-10 w-28 rounded-full flex-shrink-0" />
+            </div>
+          </div>
+        </div>
+        <div className="container-fluid py-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {[...Array(8)].map((_, i) => (
+            <div key={i} className="bg-white rounded-xl overflow-hidden shadow-sm">
+              <div className="skeleton h-48 w-full rounded-none" />
+              <div className="p-4 space-y-2.5">
+                <div className="skeleton h-5 w-full" />
+                <div className="skeleton h-4 w-3/4" />
+                <div className="skeleton h-3 w-24" />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -90,13 +112,14 @@ const NewsPage = () => {
           </p>
 
           {/* Category Filter */}
-          <div className="flex items-center space-x-2 overflow-x-auto pb-2">
+          <div className="flex items-center space-x-2 overflow-x-auto no-scrollbar pb-2">
             <Filter className="w-4 h-4 text-neutral-500 flex-shrink-0" />
             <button
+              type="button"
               onClick={() => handleCategoryChange('')}
-              className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+              className={`min-h-[40px] sm:min-h-[44px] px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
                 !selectedCategory 
-                  ? 'bg-primary-600 text-white' 
+                  ? 'bg-primary-600 text-white shadow-sm' 
                   : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
               }`}
             >
@@ -104,11 +127,12 @@ const NewsPage = () => {
             </button>
             {categories.map((cat) => (
               <button
+                type="button"
                 key={cat.id}
                 onClick={() => handleCategoryChange(cat.slug)}
-                className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+                className={`min-h-[40px] sm:min-h-[44px] px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
                   selectedCategory === cat.slug 
-                    ? 'bg-primary-600 text-white' 
+                    ? 'bg-primary-600 text-white shadow-sm' 
                     : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
                 }`}
               >

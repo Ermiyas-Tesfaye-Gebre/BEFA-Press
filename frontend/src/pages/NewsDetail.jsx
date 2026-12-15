@@ -206,10 +206,31 @@ const NewsDetail = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="w-10 h-10 animate-spin text-blue-900 mx-auto mb-4" />
-          <p className="text-neutral-500">Loading article...</p>
+      <div className="min-h-screen bg-neutral-50">
+        <div className="bg-white border-b border-neutral-200">
+          <div className="max-w-7xl mx-auto px-4 py-3">
+            <div className="skeleton h-4 w-48" />
+          </div>
+        </div>
+        <div className="max-w-7xl mx-auto px-4 py-6 sm:py-8">
+          <div className="grid grid-cols-12 gap-6 lg:gap-8">
+            <div className="col-span-12 lg:col-span-8 bg-white rounded-xl shadow-sm overflow-hidden">
+              <div className="skeleton aspect-[16/9] sm:aspect-[21/9] w-full rounded-none" />
+              <div className="p-4 sm:p-6 lg:p-10 space-y-4">
+                <div className="skeleton h-6 w-28" />
+                <div className="skeleton h-9 w-full" />
+                <div className="skeleton h-9 w-3/4" />
+                <div className="skeleton h-5 w-full mt-4" />
+                <div className="skeleton h-5 w-5/6" />
+              </div>
+            </div>
+            <div className="col-span-12 lg:col-span-4 space-y-4">
+              <div className="bg-white rounded-xl shadow-sm p-6 space-y-3">
+                <div className="skeleton h-6 w-36" />
+                <div className="skeleton h-20 w-full" />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -217,16 +238,16 @@ const NewsDetail = () => {
 
   if (error || !news) {
     return (
-      <div className="min-h-screen bg-neutral-50 flex items-center justify-center">
-        <div className="text-center">
-          <Newspaper className="w-20 h-20 text-neutral-300 mx-auto mb-4" />
-          <h2 className="font-serif text-2xl font-bold text-neutral-900 mb-2">
+      <div className="min-h-screen bg-neutral-50 flex items-center justify-center px-4">
+        <div className="text-center max-w-md">
+          <Newspaper className="w-16 h-16 sm:w-20 sm:h-20 text-neutral-300 mx-auto mb-4" />
+          <h2 className="font-serif text-xl sm:text-2xl font-bold text-neutral-900 mb-2">
             Article Not Found
           </h2>
-          <p className="text-neutral-600 mb-6">{error}</p>
+          <p className="text-neutral-600 mb-6 text-sm sm:text-base">{error}</p>
           <Link 
             to="/" 
-            className="px-6 py-3 bg-blue-900 text-white font-medium rounded-lg hover:bg-blue-800 transition-colors"
+            className="inline-flex items-center justify-center min-h-[44px] px-6 py-3 bg-blue-900 text-white font-medium rounded-lg hover:bg-blue-800 transition-colors"
           >
             Return to Homepage
           </Link>
@@ -240,77 +261,77 @@ const NewsDetail = () => {
       {/* Breadcrumb */}
       <div className="bg-white border-b border-neutral-200">
         <div className="max-w-7xl mx-auto px-4 py-3">
-          <div className="flex items-center text-sm text-neutral-500">
-            <Link to="/" className="hover:text-blue-900">Home</Link>
-            <ChevronRight className="w-4 h-4 mx-2" />
+          <div className="flex flex-wrap items-center gap-y-1 text-xs sm:text-sm text-neutral-500">
+            <Link to="/" className="hover:text-blue-900 py-1">Home</Link>
+            <ChevronRight className="w-4 h-4 mx-1.5 sm:mx-2 flex-shrink-0" />
             {news.category && (
               <>
                 <Link 
                   to={`/category/${news.category.slug}`} 
-                  className="hover:text-blue-900 font-medium text-blue-800"
+                  className="hover:text-blue-900 font-medium text-blue-800 py-1"
                 >
                   {news.category.name}
                 </Link>
-                <ChevronRight className="w-4 h-4 mx-2" />
+                <ChevronRight className="w-4 h-4 mx-1.5 sm:mx-2 flex-shrink-0" />
               </>
             )}
-            <span className="text-neutral-400 truncate max-w-xs">Article</span>
+            <span className="text-neutral-400 truncate max-w-[180px] sm:max-w-xs">{news.title}</span>
           </div>
         </div>
       </div>
 
       {/* Article Content */}
-      <article className="max-w-7xl mx-auto px-4 py-8">
-        <div className="grid grid-cols-12 gap-8">
+      <article className="max-w-7xl mx-auto px-4 py-6 sm:py-8">
+        <div className="grid grid-cols-12 gap-6 lg:gap-8">
           
           {/* Main Content */}
-          <div className="col-span-12 lg:col-span-8">
+          <div className="col-span-12 lg:col-span-8 min-w-0">
             <div className="bg-white rounded-xl shadow-sm overflow-hidden">
               
               {/* Hero Image */}
               {news.coverImage && (
-                <div className="relative aspect-[21/9]">
+                <div className="relative aspect-[16/9] sm:aspect-[21/9]">
                   <img 
                     src={news.coverImage} 
                     alt={news.title}
                     className="w-full h-full object-cover"
                   />
                   {news.isBreaking && (
-                    <span className="absolute top-4 left-4 px-3 py-1.5 bg-red-600 text-white text-xs font-bold uppercase tracking-wider rounded">
+                    <span className="absolute top-3 left-3 sm:top-4 sm:left-4 px-3 py-1.5 bg-red-600 text-white text-xs font-bold uppercase tracking-wider rounded shadow">
                       Breaking News
                     </span>
                   )}
                 </div>
               )}
               
-              <div className="p-6 lg:p-10">
+              <div className="p-4 sm:p-6 lg:p-10">
                 {/* Category Badge */}
                 {news.category && (
                   <Link 
                     to={`/category/${news.category.slug}`}
-                    className="inline-block px-3 py-1 bg-blue-100 text-blue-800 text-xs font-bold uppercase tracking-wider rounded mb-4 hover:bg-blue-200 transition-colors"
+                    className="inline-block px-3 py-1 bg-blue-100 text-blue-800 text-xs font-bold uppercase tracking-wider rounded mb-3 sm:mb-4 hover:bg-blue-200 transition-colors"
                   >
                     {news.category.name}
                   </Link>
                 )}
 
                 {/* Title */}
-                <h1 className="font-serif text-3xl lg:text-4xl xl:text-5xl font-bold text-neutral-900 leading-tight mb-4">
+                <h1 className="font-serif text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-bold text-neutral-900 leading-tight mb-4 break-words">
                   {news.title}
                 </h1>
 
                 {/* Excerpt */}
                 {news.excerpt && (
-                  <p className="text-xl text-neutral-600 leading-relaxed mb-6 border-l-4 border-blue-900 pl-4">
+                  <p className="text-base sm:text-lg lg:text-xl text-neutral-600 leading-relaxed mb-6 border-l-4 border-blue-900 pl-3.5 sm:pl-4">
                     {news.excerpt}
                   </p>
                 )}
 
                 {/* Meta Info */}
-                <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-500 mb-8 pb-6 border-b border-neutral-200">
+                <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 text-xs sm:text-sm text-neutral-500 mb-6 sm:mb-8 pb-5 sm:pb-6 border-b border-neutral-200">
                   {news.author && (
-                    <div className="flex items-center">
-                      <div className="w-10 h-10 rounded-full bg-blue-900 flex items-center justify-center mr-3">
+                    <div className="flex items-center min-w-0">
+                      <div className="w-10 h-10 rounded-full bg-blue-900 flex items-center justify-center mr-3 flex-shrink-0 overflow-hidden">
                         {news.author.profilePic ? (
                           <img 
                             src={news.author.profilePic} 
@@ -321,8 +342,8 @@ const NewsDetail = () => {
                           <span className="text-white font-medium">{news.author.fullName?.charAt(0)}</span>
                         )}
                       </div>
-                      <div>
-                        <span className="font-medium text-neutral-900 block">{news.author.fullName}</span>
+                      <div className="min-w-0">
+                        <span className="font-medium text-neutral-900 block truncate">{news.author.fullName}</span>
                         {news.author.role && (
                           <span className="text-xs text-neutral-400">{news.author.role.replace('ROLE_', '')}</span>
                         )}
@@ -330,14 +351,14 @@ const NewsDetail = () => {
                     </div>
                   )}
                   
-                  <div className="flex items-center gap-4 ml-auto">
+                  <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                     <span className="flex items-center">
-                      <Clock className="w-4 h-4 mr-1" />
+                      <Clock className="w-4 h-4 mr-1 flex-shrink-0" />
                       {formatDate(news.publishedAt)}
                     </span>
                     {news.viewCount > 0 && (
                       <span className="flex items-center">
-                        <Eye className="w-4 h-4 mr-1" />
+                        <Eye className="w-4 h-4 mr-1 flex-shrink-0" />
                         {news.viewCount.toLocaleString()} views
                       </span>
                     )}
@@ -345,7 +366,7 @@ const NewsDetail = () => {
                 </div>
 
                 {/* Share Bar */}
-                <div className="flex items-center gap-4 mb-8 py-4 border-b border-neutral-200">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-4 mb-6 sm:mb-8 py-3 sm:py-4 border-b border-neutral-200">
                   <span className="text-sm font-medium text-neutral-500 flex items-center">
                     <Share2 className="w-4 h-4 mr-2" />
                     Share
