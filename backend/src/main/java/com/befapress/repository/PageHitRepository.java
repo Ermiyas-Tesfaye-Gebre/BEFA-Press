@@ -3,6 +3,7 @@ package com.befapress.repository;
 import com.befapress.entity.PageHit;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -128,4 +129,12 @@ public interface PageHitRepository extends JpaRepository<PageHit, Long> {
                         "WHERE ph.created_at >= :since " +
                         "GROUP BY n.author_id ORDER BY views DESC", nativeQuery = true)
         List<Object[]> getTopAuthorsByViews(@Param("since") LocalDateTime since, Pageable pageable);
+
+        @Modifying
+        @Query("DELETE FROM PageHit ph WHERE ph.entityType = :entityType AND ph.entityId = :entityId")
+        void deleteByEntityTypeAndEntityId(@Param("entityType") String entityType, @Param("entityId") Long entityId);
+
+        @Modifying
+        @Query("UPDATE PageHit ph SET ph.user = NULL WHERE ph.user.id = :userId")
+        void clearUserReference(@Param("userId") Long userId);
 }

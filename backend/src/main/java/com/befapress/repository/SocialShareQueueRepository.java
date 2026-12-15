@@ -5,7 +5,9 @@ import com.befapress.entity.SocialShareQueue;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -40,4 +42,10 @@ public interface SocialShareQueueRepository extends JpaRepository<SocialShareQue
             Long entityId,
             SocialPlatformConfig.Platform platform,
             List<SocialShareQueue.ShareStatus> statuses);
+
+    @Modifying
+    @Query("DELETE FROM SocialShareQueue q WHERE q.entityType = :entityType AND q.entityId = :entityId")
+    void deleteByEntityTypeAndEntityId(
+            @Param("entityType") SocialShareQueue.EntityType entityType,
+            @Param("entityId") Long entityId);
 }

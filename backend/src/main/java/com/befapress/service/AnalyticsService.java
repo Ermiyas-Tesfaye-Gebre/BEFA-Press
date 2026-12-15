@@ -211,7 +211,6 @@ public class AnalyticsService {
 
                     if ("NEWS".equals(entityType)) {
                         return newsRepository.findById(entityId)
-                                .filter(news -> news.getDeletedAt() == null)
                                 .map(news -> TopArticleDTO.builder()
                                         .id(entityId)
                                         .title(news.getTitle())
@@ -267,7 +266,6 @@ public class AnalyticsService {
 
                     if ("NEWS".equals(entityType)) {
                         return newsRepository.findById(entityId)
-                                .filter(news -> news.getDeletedAt() == null)
                                 .map(news -> TopArticleDTO.builder()
                                         .id(entityId)
                                         .title(news.getTitle())
@@ -515,10 +513,10 @@ public class AnalyticsService {
 
     public EditorialStatsDTO getEditorialStats() {
         // News by status
-        long newsDraft = newsRepository.countByStatusAndDeletedAtIsNull("DRAFT");
-        long newsPublished = newsRepository.countByStatusAndDeletedAtIsNull("PUBLISHED");
-        long newsPending = newsRepository.countByStatusAndDeletedAtIsNull("PENDING");
-        long newsArchived = newsRepository.countByStatusAndDeletedAtIsNull("ARCHIVED");
+        long newsDraft = newsRepository.countByStatus("DRAFT");
+        long newsPublished = newsRepository.countByStatus("PUBLISHED");
+        long newsPending = newsRepository.countByStatus("PENDING");
+        long newsArchived = newsRepository.countByStatus("ARCHIVED");
 
         // Opinions by status
         long opinionsDraft = opinionRepository.countByStatusAndDeletedAtIsNull("DRAFT");

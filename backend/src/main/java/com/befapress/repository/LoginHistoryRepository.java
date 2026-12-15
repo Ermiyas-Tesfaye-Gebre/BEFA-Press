@@ -4,6 +4,9 @@ import com.befapress.entity.LoginHistory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -19,4 +22,8 @@ public interface LoginHistoryRepository extends JpaRepository<LoginHistory, Long
     List<LoginHistory> findByUserIdAndStatusAndCreatedAtAfter(Long userId, String status, LocalDateTime after);
 
     long countByUserIdAndStatusAndCreatedAtAfter(Long userId, String status, LocalDateTime after);
+
+    @Modifying
+    @Query("DELETE FROM LoginHistory l WHERE l.userId = :userId")
+    void deleteByUserId(@Param("userId") Long userId);
 }

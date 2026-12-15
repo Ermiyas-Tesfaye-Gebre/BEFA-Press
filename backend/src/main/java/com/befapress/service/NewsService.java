@@ -4,12 +4,18 @@ import com.befapress.dto.request.CreateNewsRequest;
 import com.befapress.dto.response.*;
 import com.befapress.entity.Category;
 import com.befapress.entity.News;
+import com.befapress.entity.SocialShareQueue;
 import com.befapress.entity.User;
 import com.befapress.exception.BadRequestException;
 import com.befapress.exception.ResourceNotFoundException;
+import com.befapress.repository.ArticleLikeRepository;
+import com.befapress.repository.BookmarkRepository;
 import com.befapress.repository.CategoryRepository;
 import com.befapress.repository.CommentRepository;
 import com.befapress.repository.NewsRepository;
+import com.befapress.repository.PageHitRepository;
+import com.befapress.repository.SocialShareQueueRepository;
+import com.befapress.repository.SocialShareRepository;
 import com.befapress.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -31,18 +37,24 @@ public class NewsService {
     private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
     private final CommentRepository commentRepository;
+    private final ArticleLikeRepository articleLikeRepository;
+    private final BookmarkRepository bookmarkRepository;
+    private final SocialShareQueueRepository socialShareQueueRepository;
+    private final SocialShareRepository socialShareRepository;
+    private final PageHitRepository pageHitRepository;
+    private final CommentService commentService;
     private final com.befapress.service.social.SocialShareService socialShareService;
     private final ActivityLogService activityLogService;
 
     public PageResponse<NewsListResponse> getAllPublishedNews(int page, int size, String sortBy) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, sortBy));
-        Page<News> newsPage = newsRepository.findByStatusAndDeletedAtIsNull("PUBLISHED", pageable);
+        Page<News> newsPage = newsRepository.findByStatus("PUBLISHED", pageable);
         return mapToPageResponse(newsPage);
     }
 
     public PageResponse<NewsListResponse> getNewsByCategory(String categorySlug, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "publishedAt"));
-        Page<News> newsPage = newsRepository.findByCategorySlugAndStatusAndDeletedAtIsNull(
+        Page<News> newsPage = newsRepository.findByCategorySlugAndStatus(
                 categorySlug, "PUBLISHED", pageable);
         return mapToPageResponse(newsPage);
     }
@@ -51,7 +63,7 @@ public class NewsService {
         News news = newsRepository.findBySlug(slug)
                 .orElseThrow(() -> new ResourceNotFoundException("News", "slug", slug));
 
-        if (!"PUBLISHED".equals(news.getStatus()) || news.isDeleted()) {
+        if (!"PUBLISHED".equals(news.getStatus())) {
             throw new ResourceNotFoundException("News", "slug", slug);
         }
 
@@ -73,7 +85,7 @@ public class NewsService {
     }
 
     public List<NewsListResponse> getBreakingNews(int limit) {
-        List<News> breakingNews = newsRepository.findByIsBreakingTrueAndStatusAndDeletedAtIsNull("PUBLISHED");
+        List<News> breakingNews = newsRepository.findByIsBreakingTrueAndStatus("PUBLISHED");
         return breakingNews.stream()
                 .limit(limit)
                 .map(this::mapToNewsListResponse)
@@ -81,7 +93,7 @@ public class NewsService {
     }
 
     public List<NewsListResponse> getFeaturedNews() {
-        List<News> featuredNews = newsRepository.findByIsFeaturedTrueAndStatusAndDeletedAtIsNull("PUBLISHED");
+        List<News> featuredNews = newsRepository.findByIsFeaturedTrueAndStatus("PUBLISHED");
         return featuredNews.stream()
                 .map(this::mapToNewsListResponse)
                 .collect(Collectors.toList());
@@ -220,8 +232,15 @@ public class NewsService {
     public void deleteNews(Long id) {
         News news = newsRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("News", "id", id));
-        news.setDeletedAt(LocalDateTime.now());
-        newsRepository.save(news);
+
+        commentService.hardDeleteComments(commentRepository.findByNewsId(news.getId()));
+        articleLikeRepository.deleteByNewsId(news.getId());
+        bookmarkRepository.deleteByNewsId(news.getId());
+        socialShareQueueRepository.deleteByEntityTypeAndEntityId(SocialShareQueue.EntityType.NEWS, news.getId());
+        socialShareRepository.deleteByEntityTypeAndEntityId("NEWS", news.getId());
+        pageHitRepository.deleteByEntityTypeAndEntityId("NEWS", news.getId());
+
+        newsRepository.hardDeleteById(news.getId());
     }
 
     @Transactional
@@ -245,10 +264,9 @@ public class NewsService {
         Page<News> newsPage;
 
         if (status != null && !status.isEmpty()) {
-            newsPage = newsRepository.findByStatusAndDeletedAtIsNull(status, pageable);
+            newsPage = newsRepository.findByStatus(status, pageable);
         } else {
-            // Return all non-deleted news regardless of status
-            newsPage = newsRepository.findByDeletedAtIsNull(pageable);
+            newsPage = newsRepository.findAll(pageable);
         }
 
         return mapToPageResponse(newsPage);

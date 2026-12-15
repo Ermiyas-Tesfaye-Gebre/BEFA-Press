@@ -3,6 +3,7 @@ package com.befapress.repository;
 import com.befapress.entity.SocialShare;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -34,4 +35,12 @@ public interface SocialShareRepository extends JpaRepository<SocialShare, Long> 
     @Query("SELECT ss.platform, COUNT(ss) FROM SocialShare ss " +
             "WHERE ss.entityType = :type AND ss.entityId = :id GROUP BY ss.platform")
     List<Object[]> getSharesByArticle(@Param("type") String type, @Param("id") Long id);
+
+    @Modifying
+    @Query("DELETE FROM SocialShare ss WHERE ss.entityType = :entityType AND ss.entityId = :entityId")
+    void deleteByEntityTypeAndEntityId(@Param("entityType") String entityType, @Param("entityId") Long entityId);
+
+    @Modifying
+    @Query("UPDATE SocialShare ss SET ss.user = NULL WHERE ss.user.id = :userId")
+    void clearUserReference(@Param("userId") Long userId);
 }

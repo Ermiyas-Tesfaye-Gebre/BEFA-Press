@@ -53,4 +53,8 @@ public interface DeviceTokenRepository extends JpaRepository<DeviceToken, Long> 
     @Modifying
     @Query("UPDATE DeviceToken dt SET dt.lastUsedAt = CURRENT_TIMESTAMP WHERE dt.token = :token")
     void updateLastUsed(@Param("token") String token);
+
+    @Modifying
+    @Query("DELETE FROM DeviceToken dt WHERE dt.user.id = :userId")
+    void deleteByUserId(@Param("userId") Long userId);
 }

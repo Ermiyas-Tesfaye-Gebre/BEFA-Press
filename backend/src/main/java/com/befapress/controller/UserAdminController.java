@@ -169,7 +169,7 @@ public class UserAdminController {
 
     // ================== DELETE USER ==================
     @DeleteMapping("/{id}")
-    @Operation(summary = "Soft delete a user")
+    @Operation(summary = "Permanently delete a user")
     public ResponseEntity<MessageResponse> deleteUser(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {

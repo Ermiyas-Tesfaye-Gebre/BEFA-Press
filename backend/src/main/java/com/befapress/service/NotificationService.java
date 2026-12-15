@@ -1,6 +1,7 @@
 package com.befapress.service;
 
 import com.befapress.entity.Notification;
+import com.befapress.exception.ResourceNotFoundException;
 import com.befapress.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,19 @@ public class NotificationService {
         List<Notification> unread = notificationRepository.findByIsReadFalseOrderByCreatedAtDesc();
         unread.forEach(n -> n.setRead(true));
         notificationRepository.saveAll(unread);
+    }
+
+    @Transactional
+    public void deleteNotification(Long id) {
+        if (!notificationRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Notification", "id", id);
+        }
+        notificationRepository.hardDeleteById(id);
+    }
+
+    @Transactional
+    public void deleteAllNotifications() {
+        notificationRepository.hardDeleteAll();
     }
 
     @Transactional

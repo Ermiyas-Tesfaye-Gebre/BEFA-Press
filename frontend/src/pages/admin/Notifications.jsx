@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Bell, Check, Clock, AlertCircle } from 'lucide-react';
+import { Bell, Check, Clock, AlertCircle, Trash2 } from 'lucide-react';
 import dashboardApi from '../../api/dashboardApi';
 
 const Notifications = () => {
@@ -44,6 +44,27 @@ const Notifications = () => {
     }
   };
 
+  const handleDeleteNotification = async (e, id) => {
+    e.stopPropagation();
+    try {
+      await dashboardApi.deleteNotification(id);
+      setNotifications(prev => prev.filter(n => n.id !== id));
+      window.dispatchEvent(new Event('notifications-updated'));
+    } catch (error) {
+      console.error('Failed to delete notification', error);
+    }
+  };
+
+  const handleClearAll = async () => {
+    try {
+      await dashboardApi.clearAllNotifications();
+      setNotifications([]);
+      window.dispatchEvent(new Event('notifications-updated'));
+    } catch (error) {
+      console.error('Failed to clear notifications', error);
+    }
+  };
+
   const formatTime = (dateStr) => {
     return new Date(dateStr).toLocaleString();
   };
@@ -56,13 +77,24 @@ const Notifications = () => {
           <h1 className="text-2xl font-bold text-neutral-900 font-serif">Notifications</h1>
           <p className="text-neutral-500">View and manage all your system alerts.</p>
         </div>
-        <button 
-          onClick={handleMarkAllRead}
-          className="flex items-center gap-2 px-4 py-2 bg-white border border-neutral-200 text-neutral-700 rounded-lg hover:bg-neutral-50 transition-colors text-sm font-medium"
-        >
-          <Check className="w-4 h-4" />
-          Mark all as read
-        </button>
+        <div className="flex items-center gap-2">
+          <button 
+            onClick={handleMarkAllRead}
+            className="flex items-center gap-2 px-4 py-2 bg-white border border-neutral-200 text-neutral-700 rounded-lg hover:bg-neutral-50 transition-colors text-sm font-medium"
+          >
+            <Check className="w-4 h-4" />
+            Mark all as read
+          </button>
+          {notifications.length > 0 && (
+            <button
+              onClick={handleClearAll}
+              className="flex items-center gap-2 px-4 py-2 bg-white border border-red-200 text-red-600 rounded-lg hover:bg-red-50 transition-colors text-sm font-medium"
+            >
+              <Trash2 className="w-4 h-4" />
+              Clear all
+            </button>
+          )}
+        </div>
       </div>
 
       {/* List */}
@@ -110,11 +142,19 @@ const Notifications = () => {
                   </p>
                 </div>
                 
-                {!notif.read && (
-                  <div className="self-center">
+                <div className="flex items-center gap-3 self-center">
+                  {!notif.read && (
                     <div className="w-2.5 h-2.5 bg-blue-500 rounded-full"></div>
-                  </div>
-                )}
+                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => handleDeleteNotification(e, notif.id)}
+                    title="Delete notification"
+                    className="p-2 text-neutral-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>

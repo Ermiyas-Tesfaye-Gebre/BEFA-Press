@@ -4,6 +4,7 @@ import com.befapress.entity.ChatMessage;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -26,4 +27,8 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
         // Find unread messages in a room not sent by user (status is SENT or DELIVERED)
         @Query(value = "SELECT * FROM chat_messages WHERE room_id = :roomId AND sender_id <> :userId AND status IN ('SENT', 'DELIVERED')", nativeQuery = true)
         List<ChatMessage> findUnreadByRoomAndNotSender(@Param("roomId") Long roomId, @Param("userId") Long userId);
+
+        @Modifying
+        @Query("DELETE FROM ChatMessage cm WHERE cm.sender.id = :senderId")
+        void deleteBySenderId(@Param("senderId") Long senderId);
 }

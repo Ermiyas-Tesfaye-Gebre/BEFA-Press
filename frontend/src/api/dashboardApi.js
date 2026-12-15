@@ -27,6 +27,14 @@ const dashboardApi = {
 
   markAllAsRead: async () => {
     await api.put('/admin/notifications/read-all');
+  },
+
+  deleteNotification: async (id) => {
+    await api.delete(`/admin/notifications/${id}`);
+  },
+
+  clearAllNotifications: async () => {
+    await api.delete('/admin/notifications');
   }
 };
 

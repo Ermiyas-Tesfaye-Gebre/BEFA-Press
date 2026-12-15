@@ -27,8 +27,8 @@ public class DashboardService {
 
     public DashboardStatsDTO getDashboardStats() {
         // 1. Total Counts
-        long totalNews = newsRepository.countByDeletedAtIsNull();
-        long totalUsers = userRepository.countByDeletedAtIsNull();
+        long totalNews = newsRepository.count();
+        long totalUsers = userRepository.count();
         long activeAds = adRepository.count();
 
         // Date range for views (current month)
@@ -36,7 +36,7 @@ public class DashboardService {
         long totalPageViews = pageHitRepository.countByCreatedAtBetween(startOfMonth, LocalDateTime.now());
 
         // 2. Pending Counts
-        long pendingNews = newsRepository.countByStatusAndDeletedAtIsNull("PENDING");
+        long pendingNews = newsRepository.countByStatus("PENDING");
         long pendingOpinions = opinionRepository.countByStatusAndDeletedAtIsNull("PENDING");
         long flaggedComments = reportRepository.countByStatus("PENDING");
 

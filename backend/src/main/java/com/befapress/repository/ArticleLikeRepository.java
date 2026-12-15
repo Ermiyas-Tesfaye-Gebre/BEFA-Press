@@ -5,6 +5,7 @@ import com.befapress.entity.News;
 import com.befapress.entity.Opinion;
 import com.befapress.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -45,4 +46,16 @@ public interface ArticleLikeRepository extends JpaRepository<ArticleLike, Long> 
     // Count likes for opinion by ID
     @Query("SELECT COUNT(l) FROM ArticleLike l WHERE l.opinion.id = :opinionId")
     long countByOpinionId(@Param("opinionId") Long opinionId);
+
+    @Modifying
+    @Query("DELETE FROM ArticleLike l WHERE l.news.id = :newsId")
+    void deleteByNewsId(@Param("newsId") Long newsId);
+
+    @Modifying
+    @Query("DELETE FROM ArticleLike l WHERE l.opinion.id = :opinionId")
+    void deleteByOpinionId(@Param("opinionId") Long opinionId);
+
+    @Modifying
+    @Query("DELETE FROM ArticleLike l WHERE l.user.id = :userId")
+    void deleteByUserId(@Param("userId") Long userId);
 }

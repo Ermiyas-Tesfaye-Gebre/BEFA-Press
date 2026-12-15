@@ -58,7 +58,7 @@ public class AdminNewsController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Delete a news article (soft delete)")
+    @Operation(summary = "Permanently delete a news article")
     public ResponseEntity<MessageResponse> deleteNews(@PathVariable Long id) {
         newsService.deleteNews(id);
         return ResponseEntity.ok(MessageResponse.success("News deleted successfully"));

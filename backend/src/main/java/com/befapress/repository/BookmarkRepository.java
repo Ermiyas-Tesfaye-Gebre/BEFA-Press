@@ -7,6 +7,7 @@ import com.befapress.entity.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -55,4 +56,16 @@ public interface BookmarkRepository extends JpaRepository<Bookmark, Long> {
 
     @Query("SELECT b.opinion.id FROM Bookmark b WHERE b.user = :user AND b.opinion IS NOT NULL")
     List<Long> findBookmarkedOpinionIdsByUser(@Param("user") User user);
+
+    @Modifying
+    @Query("DELETE FROM Bookmark b WHERE b.news.id = :newsId")
+    void deleteByNewsId(@Param("newsId") Long newsId);
+
+    @Modifying
+    @Query("DELETE FROM Bookmark b WHERE b.opinion.id = :opinionId")
+    void deleteByOpinionId(@Param("opinionId") Long opinionId);
+
+    @Modifying
+    @Query("DELETE FROM Bookmark b WHERE b.user.id = :userId")
+    void deleteByUserId(@Param("userId") Long userId);
 }

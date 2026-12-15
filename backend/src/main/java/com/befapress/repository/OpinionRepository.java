@@ -6,9 +6,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -50,4 +52,10 @@ public interface OpinionRepository extends JpaRepository<Opinion, Long> {
     // Count by language
     @Query("SELECT o.language, COUNT(o) FROM Opinion o WHERE o.deletedAt IS NULL AND o.status = 'PUBLISHED' GROUP BY o.language")
     List<Object[]> countByLanguage();
+
+    List<Opinion> findByAuthorId(Long authorId);
+
+    @Modifying
+    @Query("DELETE FROM Opinion o WHERE o.id IN :ids")
+    void deleteByIds(@Param("ids") Collection<Long> ids);
 }

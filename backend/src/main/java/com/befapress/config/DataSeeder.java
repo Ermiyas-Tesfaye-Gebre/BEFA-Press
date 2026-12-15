@@ -9,6 +9,7 @@ import com.befapress.repository.RoleRepository;
 import com.befapress.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -46,6 +47,9 @@ public class DataSeeder implements CommandLineRunner {
         private final com.befapress.repository.SocialPlatformConfigRepository socialConfigRepository;
         private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
+        @Value("${app.seed-sample-data:false}")
+        private boolean seedSampleData;
+
         @Override
         public void run(String... args) throws Exception {
                 try {
@@ -62,14 +66,16 @@ public class DataSeeder implements CommandLineRunner {
                         seedRoles();
                         seedUsers();
                         seedCategories();
-                        seedNews();
-                        seedOpinions();
-                        // Dashboard Data
-                        seedPendingData();
-                        seedActivityLogs();
-                        seedPageHits();
-                        seedNotifications();
                         seedSocialConfig();
+
+                        if (seedSampleData) {
+                                seedNews();
+                                seedOpinions();
+                                seedPendingData();
+                                seedActivityLogs();
+                                seedPageHits();
+                                seedNotifications();
+                        }
                 } catch (Exception e) {
                         log.error("DATA SEEDING FAILED: Application will continue, but data might be missing.", e);
                 }
@@ -249,7 +255,7 @@ public class DataSeeder implements CommandLineRunner {
 
         private void seedPendingData() {
                 // 1. Pending News
-                if (newsRepository.countByStatusAndDeletedAtIsNull("PENDING") == 0) {
+                if (newsRepository.countByStatus("PENDING") == 0) {
                         User author = userRepository.findByEmail("intellectual@befapress.com").orElseThrow();
                         com.befapress.entity.Category category = categoryRepository.findBySlug("economy").orElseThrow();
 

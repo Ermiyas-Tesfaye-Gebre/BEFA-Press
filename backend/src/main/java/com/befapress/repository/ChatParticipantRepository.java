@@ -2,6 +2,7 @@ package com.befapress.repository;
 
 import com.befapress.entity.ChatParticipant;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -17,4 +18,8 @@ public interface ChatParticipantRepository extends JpaRepository<ChatParticipant
 
     @Query("SELECT cp FROM ChatParticipant cp WHERE cp.user.id = :userId")
     List<ChatParticipant> findAllByUserId(@Param("userId") Long userId);
+
+    @Modifying
+    @Query("DELETE FROM ChatParticipant cp WHERE cp.user.id = :userId")
+    void deleteByUserId(@Param("userId") Long userId);
 }

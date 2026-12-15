@@ -10,6 +10,7 @@ import com.befapress.entity.Opinion;
 import com.befapress.entity.User;
 import com.befapress.exception.BadRequestException;
 import com.befapress.exception.ResourceNotFoundException;
+import com.befapress.repository.CommentReportRepository;
 import com.befapress.repository.CommentRepository;
 import com.befapress.repository.NewsRepository;
 import com.befapress.repository.OpinionRepository;
@@ -24,11 +25,15 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -41,6 +46,7 @@ import java.util.stream.Collectors;
 public class CommentService {
 
     private final CommentRepository commentRepository;
+    private final CommentReportRepository commentReportRepository;
     private final NewsRepository newsRepository;
     private final OpinionRepository opinionRepository;
     private final UserRepository userRepository;
@@ -218,7 +224,7 @@ public class CommentService {
             throw new BadRequestException("You can only delete your own comments");
         }
 
-        commentRepository.delete(comment);
+        hardDeleteCommentTree(comment);
     }
 
     // ==================== RECENT COMMENTS ====================
@@ -269,7 +275,46 @@ public class CommentService {
     public void deleteComment(Long commentId) {
         Comment comment = commentRepository.findById(commentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Comment", "id", commentId));
-        commentRepository.delete(comment);
+        hardDeleteCommentTree(comment);
+    }
+
+    @Transactional
+    public void hardDeleteCommentTree(Comment root) {
+        if (root == null) {
+            return;
+        }
+        hardDeleteComments(List.of(root));
+    }
+
+    @Transactional
+    public void hardDeleteComments(Collection<Comment> roots) {
+        if (roots == null || roots.isEmpty()) {
+            return;
+        }
+
+        Set<Long> allIds = new LinkedHashSet<>();
+        Deque<Long> queue = new ArrayDeque<>();
+        for (Comment root : roots) {
+            if (root != null && root.getId() != null && allIds.add(root.getId())) {
+                queue.add(root.getId());
+            }
+        }
+
+        while (!queue.isEmpty()) {
+            Long currentId = queue.poll();
+            for (Comment reply : commentRepository.findByParentId(currentId)) {
+                if (reply.getId() != null && allIds.add(reply.getId())) {
+                    queue.add(reply.getId());
+                }
+            }
+        }
+
+        if (!allIds.isEmpty()) {
+            commentReportRepository.deleteByCommentIds(allIds);
+            commentRepository.clearParentByIds(allIds);
+            commentRepository.deleteByIds(allIds);
+            allIds.forEach(commentLikes::remove);
+        }
     }
 
     // ==================== HELPER METHODS ====================

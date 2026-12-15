@@ -9,13 +9,29 @@ import com.befapress.dto.response.MessageResponse;
 import com.befapress.dto.response.UserAdminResponse;
 import com.befapress.entity.AuditLog;
 import com.befapress.entity.Department;
+import com.befapress.entity.Opinion;
 import com.befapress.entity.Role;
+import com.befapress.entity.SocialShareQueue;
 import com.befapress.entity.User;
 import com.befapress.exception.BadRequestException;
 import com.befapress.exception.ResourceNotFoundException;
+import com.befapress.repository.ArticleLikeRepository;
 import com.befapress.repository.AuditLogRepository;
+import com.befapress.repository.BookmarkRepository;
+import com.befapress.repository.ChatMessageRepository;
+import com.befapress.repository.ChatParticipantRepository;
+import com.befapress.repository.CommentRepository;
 import com.befapress.repository.DepartmentRepository;
+import com.befapress.repository.DeviceTokenRepository;
+import com.befapress.repository.LoginHistoryRepository;
+import com.befapress.repository.NewsRepository;
+import com.befapress.repository.OpinionRepository;
+import com.befapress.repository.OtpRepository;
+import com.befapress.repository.PageHitRepository;
 import com.befapress.repository.RoleRepository;
+import com.befapress.repository.SocialShareQueueRepository;
+import com.befapress.repository.SocialShareRepository;
+import com.befapress.repository.UserPreferencesRepository;
 import com.befapress.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +54,21 @@ public class UserAdminService {
     private final RoleRepository roleRepository;
     private final DepartmentRepository departmentRepository;
     private final AuditLogRepository auditLogRepository;
+    private final NewsRepository newsRepository;
+    private final OpinionRepository opinionRepository;
+    private final CommentRepository commentRepository;
+    private final CommentService commentService;
+    private final ArticleLikeRepository articleLikeRepository;
+    private final BookmarkRepository bookmarkRepository;
+    private final DeviceTokenRepository deviceTokenRepository;
+    private final OtpRepository otpRepository;
+    private final UserPreferencesRepository userPreferencesRepository;
+    private final LoginHistoryRepository loginHistoryRepository;
+    private final ChatParticipantRepository chatParticipantRepository;
+    private final ChatMessageRepository chatMessageRepository;
+    private final SocialShareQueueRepository socialShareQueueRepository;
+    private final SocialShareRepository socialShareRepository;
+    private final PageHitRepository pageHitRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final NationalIdStorageService nationalIdStorageService;
@@ -53,13 +84,13 @@ public class UserAdminService {
         Page<User> users;
 
         if (roleFilter != null && statusFilter != null) {
-            users = userRepository.findByRoleNameAndStatusAndDeletedAtIsNull(roleFilter, statusFilter, pageable);
+            users = userRepository.findByRoleNameAndStatus(roleFilter, statusFilter, pageable);
         } else if (roleFilter != null) {
-            users = userRepository.findByRoleNameAndDeletedAtIsNull(roleFilter, pageable);
+            users = userRepository.findByRoleName(roleFilter, pageable);
         } else if (statusFilter != null) {
-            users = userRepository.findByStatusAndDeletedAtIsNull(statusFilter, pageable);
+            users = userRepository.findByStatusWithRole(statusFilter, pageable);
         } else {
-            users = userRepository.findByDeletedAtIsNull(pageable);
+            users = userRepository.findAllWithRole(pageable);
         }
 
         return users.map(this::mapToResponse);
@@ -87,21 +118,21 @@ public class UserAdminService {
         boolean hasVerification = verificationStatusFilter != null && !verificationStatusFilter.isBlank();
 
         if (hasStatus && hasVerification) {
-            users = userRepository.findByRoleNameAndStatusAndVerificationStatusAndDeletedAtIsNull(
+            users = userRepository.findByRoleNameAndStatusAndVerificationStatus(
                     INTELLECTUAL_ROLE, statusFilter, verificationStatusFilter, pageable);
         } else if (hasVerification) {
-            users = userRepository.findByRoleNameAndVerificationStatusAndDeletedAtIsNull(
+            users = userRepository.findByRoleNameAndVerificationStatus(
                     INTELLECTUAL_ROLE, verificationStatusFilter, pageable);
         } else if (hasStatus) {
-            users = userRepository.findByRoleNameAndStatusAndDeletedAtIsNull(INTELLECTUAL_ROLE, statusFilter, pageable);
+            users = userRepository.findByRoleNameAndStatus(INTELLECTUAL_ROLE, statusFilter, pageable);
         } else {
-            users = userRepository.findByRoleNameAndDeletedAtIsNull(INTELLECTUAL_ROLE, pageable);
+            users = userRepository.findByRoleName(INTELLECTUAL_ROLE, pageable);
         }
         return users.map(this::mapToResponse);
     }
 
     public long getPendingIntellectualCount() {
-        return userRepository.countByRoleNameAndVerificationStatusAndDeletedAtIsNull(
+        return userRepository.countByRoleNameAndVerificationStatus(
                 INTELLECTUAL_ROLE, "PENDING_REVIEW");
     }
 
@@ -397,9 +428,13 @@ public class UserAdminService {
         return MessageResponse.success("Password reset email sent to " + user.getEmail());
     }
 
-    // ================== DELETE USER (Soft) ==================
+    // ================== DELETE USER (Hard Delete) ==================
     @Transactional
     public MessageResponse deleteUser(Long userId, Long adminId, String adminName) {
+        if (userId.equals(adminId)) {
+            throw new BadRequestException("You cannot delete your own account");
+        }
+
         User user = userRepository.findByIdWithRole(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
 
@@ -411,16 +446,61 @@ public class UserAdminService {
             throw new BadRequestException("Only Super Admin can delete another Super Admin");
         }
 
-        user.setDeletedAt(LocalDateTime.now());
-        user.setStatus("DEACTIVATED");
-        userRepository.save(user);
+        Long targetId = user.getId();
+        String targetEmail = user.getEmail();
+        String targetFullName = user.getFullName();
 
-        logAction(adminId, adminName, user.getId(), user.getFullName(), "DELETED", "User soft-deleted by admin");
+        // Remove private National ID document if stored
+        nationalIdStorageService.deleteDocumentQuietly(
+                user.getNationalIdPublicId(),
+                user.getNationalIdResourceType(),
+                user.getNationalIdStorageType());
+
+        // Preserve authored news by reassigning to the performing admin
+        newsRepository.reassignAuthor(targetId, admin);
+
+        // Clean up authored opinions and all their dependent rows
+        List<Opinion> authoredOpinions = opinionRepository.findByAuthorId(targetId);
+        if (!authoredOpinions.isEmpty()) {
+            List<Long> opinionIds = new java.util.ArrayList<>(authoredOpinions.size());
+            for (Opinion opinion : authoredOpinions) {
+                Long opId = opinion.getId();
+                opinionIds.add(opId);
+                commentService.hardDeleteComments(commentRepository.findByOpinionId(opId));
+                articleLikeRepository.deleteByOpinionId(opId);
+                bookmarkRepository.deleteByOpinionId(opId);
+                socialShareQueueRepository.deleteByEntityTypeAndEntityId(SocialShareQueue.EntityType.OPINION, opId);
+                socialShareRepository.deleteByEntityTypeAndEntityId("OPINION", opId);
+                pageHitRepository.deleteByEntityTypeAndEntityId("OPINION", opId);
+            }
+            opinionRepository.deleteByIds(opinionIds);
+        }
+
+        // Remove all user-owned comments (with reports & replies) and dependent records
+        commentService.hardDeleteComments(commentRepository.findByUserId(targetId));
+        articleLikeRepository.deleteByUserId(targetId);
+        bookmarkRepository.deleteByUserId(targetId);
+        chatMessageRepository.deleteBySenderId(targetId);
+        chatParticipantRepository.deleteByUserId(targetId);
+        deviceTokenRepository.deleteByUserId(targetId);
+        otpRepository.deleteByUserId(targetId);
+        userPreferencesRepository.deleteByUserId(targetId);
+        loginHistoryRepository.deleteByUserId(targetId);
+
+        // Detach nullable history/reviewer references before deleting user row
+        auditLogRepository.clearUserReference(targetId);
+        pageHitRepository.clearUserReference(targetId);
+        socialShareRepository.clearUserReference(targetId);
+        userRepository.clearReviewedBy(targetId);
+
+        userRepository.hardDeleteById(targetId);
+
+        logAction(adminId, adminName, targetId, targetFullName, "DELETED", "User permanently deleted by admin");
 
         // Send Account Deleted Email
-        emailService.sendAccountDeletedEmail(user.getEmail(), user.getFullName());
+        emailService.sendAccountDeletedEmail(targetEmail, targetFullName);
 
-        return MessageResponse.success("User deleted successfully");
+        return MessageResponse.success("User deleted permanently");
     }
 
     // ================== HELPER METHODS ==================
