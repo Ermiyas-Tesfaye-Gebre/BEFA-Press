@@ -82,11 +82,11 @@ export const applyArticleSeoMeta = ({
   upsertMeta('property', 'og:image:secure_url', imageUrl);
   upsertMeta('property', 'og:image:alt', cleanTitle);
 
-  upsertMeta('property', 'twitter:card', 'summary_large_image');
-  upsertMeta('property', 'twitter:url', pageUrl);
-  upsertMeta('property', 'twitter:title', cleanTitle);
-  upsertMeta('property', 'twitter:description', cleanDesc);
-  upsertMeta('property', 'twitter:image', imageUrl);
+  upsertMeta('name', 'twitter:card', 'summary_large_image');
+  upsertMeta('name', 'twitter:url', pageUrl);
+  upsertMeta('name', 'twitter:title', cleanTitle);
+  upsertMeta('name', 'twitter:description', cleanDesc);
+  upsertMeta('name', 'twitter:image', imageUrl);
 };
 
 export const resetDefaultSeoMeta = () => {
@@ -101,8 +101,8 @@ export const resetDefaultSeoMeta = () => {
   upsertMeta('property', 'og:title', DEFAULT_TITLE);
   upsertMeta('property', 'og:description', 'Your trusted source for Ethiopian news and intellectual opinions.');
   upsertMeta('property', 'og:image', defaultImg);
-  upsertMeta('property', 'twitter:url', `${origin}/`);
-  upsertMeta('property', 'twitter:title', DEFAULT_TITLE);
-  upsertMeta('property', 'twitter:description', 'Your trusted source for Ethiopian news and intellectual opinions.');
-  upsertMeta('property', 'twitter:image', defaultImg);
+  upsertMeta('name', 'twitter:url', `${origin}/`);
+  upsertMeta('name', 'twitter:title', DEFAULT_TITLE);
+  upsertMeta('name', 'twitter:description', 'Your trusted source for Ethiopian news and intellectual opinions.');
+  upsertMeta('name', 'twitter:image', defaultImg);
 };

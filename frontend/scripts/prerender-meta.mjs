@@ -92,11 +92,11 @@ function injectArticleMeta(templateHtml, { title, description, imageUrl, canonic
   html = replaceMetaTag(html, 'property', 'og:image:secure_url', safeImage);
   html = replaceMetaTag(html, 'property', 'og:image:alt', cleanTitle);
 
-  html = replaceMetaTag(html, 'property', 'twitter:card', 'summary_large_image');
-  html = replaceMetaTag(html, 'property', 'twitter:url', canonicalUrl);
-  html = replaceMetaTag(html, 'property', 'twitter:title', cleanTitle);
-  html = replaceMetaTag(html, 'property', 'twitter:description', cleanDesc);
-  html = replaceMetaTag(html, 'property', 'twitter:image', safeImage);
+  html = replaceMetaTag(html, 'name', 'twitter:card', 'summary_large_image');
+  html = replaceMetaTag(html, 'name', 'twitter:url', canonicalUrl);
+  html = replaceMetaTag(html, 'name', 'twitter:title', cleanTitle);
+  html = replaceMetaTag(html, 'name', 'twitter:description', cleanDesc);
+  html = replaceMetaTag(html, 'name', 'twitter:image', safeImage);
 
   // Add canonical link & optional article:published_time
   const canonicalTag = `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`;

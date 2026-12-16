@@ -106,7 +106,7 @@ const NewsDetail = () => {
       
       if (data?.id) {
         newsApi.incrementView(data.id).catch(console.error);
-        trackView(data.id);
+        trackView(data.id, data.title);
         
         // Fetch share links from backend
         newsApi.getShareLinks(data.id)
@@ -152,10 +152,10 @@ const NewsDetail = () => {
     }
   };
 
-  const trackView = async (newsId) => {
+  const trackView = async (newsId, articleTitle = '') => {
     try {
       // Simple detection: check if title contains Ethiopic characters
-      const isAmharic = /[\u1200-\u137F]/.test(news.title || '');
+      const isAmharic = /[\u1200-\u137F]/.test(articleTitle || '');
       
       await analyticsApi.trackPageHit({
         entityType: 'NEWS',
@@ -464,18 +464,15 @@ const NewsDetail = () => {
           {/* Sidebar */}
           <aside className="col-span-12 lg:col-span-4 space-y-6">
             {/* Share & Export Panel */}
-            <div className="bg-white rounded-xl shadow-sm p-6">
-              <h3 className="font-serif font-bold text-lg mb-4">Share & Export</h3>
-              <ShareExportPanel 
-                shareLinks={shareLinks}
-                onExportPdf={handleExportPdf}
-                onExportWord={handleExportWord}
-                onShare={handleShare}
-                title={news.title}
-                excerpt={news.excerpt}
-                url={`${window.location.origin}/news/${news.slug || slug}`}
-              />
-            </div>
+            <ShareExportPanel 
+              shareLinks={shareLinks}
+              onExportPdf={handleExportPdf}
+              onExportWord={handleExportWord}
+              onShare={handleShare}
+              title={news.title}
+              excerpt={news.excerpt}
+              url={`${window.location.origin}/news/${news.slug || slug}`}
+            />
 
             {/* Related News */}
             {relatedNews.length > 0 && (
