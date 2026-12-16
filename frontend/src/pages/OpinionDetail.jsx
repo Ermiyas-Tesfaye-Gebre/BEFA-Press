@@ -9,6 +9,7 @@ import { opinionApi } from '../api/opinionApi';
 import ShareExportPanel from '../components/common/ShareExportPanel';
 import CommentSection from '../components/comments/CommentSection';
 import AdRender from '../components/ads/AdRender';
+import { applyArticleSeoMeta, resetDefaultSeoMeta } from '../utils/seoMeta';
 
 /**
  * Splits opinion HTML content at approximately the midpoint paragraph
@@ -47,7 +48,23 @@ const OpinionDetail = () => {
     if (slug || id) {
       fetchOpinion();
     }
+    return () => {
+      resetDefaultSeoMeta();
+    };
   }, [slug, id]);
+
+  useEffect(() => {
+    if (!opinion) return;
+    const opinionSlug = opinion.slug || slug || id;
+    const canonicalUrl = `${window.location.origin}/opinions/${opinionSlug}`;
+    applyArticleSeoMeta({
+      title: opinion.title,
+      description: opinion.excerpt,
+      content: opinion.content,
+      coverImage: opinion.coverImage,
+      url: canonicalUrl,
+    });
+  }, [opinion, slug, id]);
 
   const getSessionId = () => {
     let sessionId = localStorage.getItem('analytics_session_id');
@@ -268,6 +285,8 @@ const OpinionDetail = () => {
                 <ShareExportPanel 
                   shareLinks={shareLinks}
                   title={opinion.title}
+                  excerpt={opinion.excerpt}
+                  url={`${window.location.origin}/opinions/${opinion.slug || slug || id}`}
                   onShare={handleShare}
                   compact
                 />
@@ -336,6 +355,8 @@ const OpinionDetail = () => {
               onExportPdf={handleExportPdf}
               onExportWord={handleExportWord}
               title={opinion.title}
+              excerpt={opinion.excerpt}
+              url={`${window.location.origin}/opinions/${opinion.slug || slug || id}`}
             />
 
             {/* Sidebar Ads */}

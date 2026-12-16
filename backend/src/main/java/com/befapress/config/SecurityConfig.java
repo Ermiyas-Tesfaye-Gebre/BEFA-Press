@@ -56,6 +56,7 @@ public class SecurityConfig {
             "/api/v1/comments/**",
             "/api/v1/export/**",
             "/api/v1/share/**",
+            "/share/**",
             "/api/v1/newsletter/**",
             "/api/v1/subscriptions/**",
             "/api/v1/upload/**",

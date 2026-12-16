@@ -174,7 +174,8 @@ public class SocialShareService {
             coverImage = opinion.getCoverImage();
         }
 
-        String url = baseUrl + "/" + slug;
+        String cleanBase = baseUrl != null ? baseUrl.replaceAll("/+$", "") : "";
+        String url = cleanBase + "/share/" + slug;
 
         // Handle image URL if necessary (ensure it's absolute if needed, or null if
         // local path not accessible by Telegram)
@@ -235,8 +236,11 @@ public class SocialShareService {
             slug = "opinions/" + opinion.getSlug();
         }
 
-        String url = baseUrl + "/" + slug;
-        String message = String.format("%s\n\n%s", title, excerpt);
+        String cleanBase = baseUrl != null ? baseUrl.replaceAll("/+$", "") : "";
+        String url = cleanBase + "/share/" + slug;
+        String safeTitle = title != null ? title.trim() : "";
+        String safeExcerpt = excerpt != null ? excerpt.trim() : "";
+        String message = safeExcerpt.isEmpty() ? safeTitle : String.format("%s\n\n%s", safeTitle, safeExcerpt);
 
         return facebookPublisher.publish(message, url);
     }

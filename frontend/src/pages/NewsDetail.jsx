@@ -9,6 +9,7 @@ import { analyticsApi } from '../api/analyticsApi';
 import ShareExportPanel from '../components/common/ShareExportPanel';
 import CommentSection from '../components/comments/CommentSection';
 import AdRender from '../components/ads/AdRender';
+import { applyArticleSeoMeta, resetDefaultSeoMeta } from '../utils/seoMeta';
 
 /**
  * Splits article HTML at approximately the midpoint paragraph
@@ -79,7 +80,23 @@ const NewsDetail = () => {
       fetchNews();
       window.scrollTo(0, 0);
     }
+    return () => {
+      resetDefaultSeoMeta();
+    };
   }, [slug]);
+
+  useEffect(() => {
+    if (!news) return;
+    const articleSlug = news.slug || slug;
+    const canonicalUrl = `${window.location.origin}/news/${articleSlug}`;
+    applyArticleSeoMeta({
+      title: news.title,
+      description: news.excerpt,
+      content: news.content,
+      coverImage: news.coverImage,
+      url: canonicalUrl,
+    });
+  }, [news, slug]);
 
   const fetchNews = async () => {
     try {
@@ -375,6 +392,8 @@ const NewsDetail = () => {
                     shareLinks={shareLinks}
                     onShare={handleShare}
                     title={news.title}
+                    excerpt={news.excerpt}
+                    url={`${window.location.origin}/news/${news.slug || slug}`}
                     compact
                   />
                 </div>
@@ -453,6 +472,8 @@ const NewsDetail = () => {
                 onExportWord={handleExportWord}
                 onShare={handleShare}
                 title={news.title}
+                excerpt={news.excerpt}
+                url={`${window.location.origin}/news/${news.slug || slug}`}
               />
             </div>
 

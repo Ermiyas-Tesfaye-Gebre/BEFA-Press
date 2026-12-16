@@ -45,6 +45,7 @@ public class NewsService {
     private final CommentService commentService;
     private final com.befapress.service.social.SocialShareService socialShareService;
     private final ActivityLogService activityLogService;
+    private final RenderDeployHookService renderDeployHookService;
 
     public PageResponse<NewsListResponse> getAllPublishedNews(int page, int size, String sortBy) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, sortBy));
@@ -60,10 +61,11 @@ public class NewsService {
     }
 
     public NewsResponse getNewsBySlug(String slug) {
-        News news = newsRepository.findBySlug(slug)
-                .orElseThrow(() -> new ResourceNotFoundException("News", "slug", slug));
-
-        if (!"PUBLISHED".equals(news.getStatus())) {
+        News news = newsRepository.findBySlug(slug).orElse(null);
+        if (news == null && slug != null && slug.matches("\\d+")) {
+            news = newsRepository.findById(Long.parseLong(slug)).orElse(null);
+        }
+        if (news == null || !"PUBLISHED".equals(news.getStatus())) {
             throw new ResourceNotFoundException("News", "slug", slug);
         }
 
@@ -173,6 +175,7 @@ public class NewsService {
         // Trigger social media sharing if published immediately
         if ("PUBLISHED".equals(news.getStatus())) {
             socialShareService.shareNews(news);
+            renderDeployHookService.triggerFrontendRebuild();
             activityLogService.logActivity(
                     "NEWS",
                     "News article published: " + news.getTitle(),
@@ -219,10 +222,9 @@ public class NewsService {
         // Trigger social media sharing if status changed to PUBLISHED
         if ("PUBLISHED".equals(request.getStatus()) && !"PUBLISHED".equals(oldStatus)) {
             socialShareService.shareNews(news);
+            renderDeployHookService.triggerFrontendRebuild();
         } else if ("PUBLISHED".equals(request.getStatus()) && "PUBLISHED".equals(oldStatus)) {
-            // Already published, maybe updated content?
-            // Usually we don't re-share updates unless explicitly requested.
-            // For now, only share on first publish.
+            renderDeployHookService.triggerFrontendRebuild();
         }
 
         return mapToNewsResponse(news);
@@ -255,6 +257,7 @@ public class NewsService {
 
         // Trigger social media sharing
         socialShareService.shareNews(news);
+        renderDeployHookService.triggerFrontendRebuild();
 
         return mapToNewsResponse(news);
     }

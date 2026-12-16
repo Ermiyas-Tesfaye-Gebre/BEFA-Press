@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import { 
-  Share2, Facebook, Twitter, Linkedin, MessageCircle,
-  Link as LinkIcon, FileText, Download, Check, X
+  Share2, Facebook, Twitter, Linkedin, MessageCircle, Send,
+  Link as LinkIcon, FileText, Download, Check, Copy
 } from 'lucide-react';
+import { stripHtmlToText } from '../../utils/seoMeta';
 
 /**
  * Reusable Share & Export Panel Component
  * @param {Object} props
- * @param {Object} props.shareLinks - Object with social share URLs (facebook, twitter, linkedin, whatsapp, telegram, email)
+ * @param {Object} props.shareLinks - Object with social share URLs (facebook, twitter, linkedin, whatsapp, telegram, email, copyLink, copyShareText)
  * @param {Function} props.onExportPdf - Function to handle PDF export
  * @param {Function} props.onExportWord - Function to handle Word export
  * @param {string} props.title - Article title for sharing
+ * @param {string} props.excerpt - Article excerpt/summary for formatted share text
+ * @param {string} props.url - Canonical article URL
  * @param {boolean} props.compact - Use compact layout (inline buttons)
  */
 const ShareExportPanel = ({ 
@@ -19,10 +22,21 @@ const ShareExportPanel = ({
   onExportWord,
   onShare,
   title = 'Share this article',
+  excerpt = '',
+  url = '',
   compact = false 
 }) => {
   const [copied, setCopied] = useState(false);
+  const [copiedPost, setCopiedPost] = useState(false);
   const [exporting, setExporting] = useState(null);
+
+  const safeShareLinks = shareLinks || {};
+  const fallbackUrl = url || (typeof window !== 'undefined' ? window.location.href : '');
+  const copyUrl = safeShareLinks.copyLink || fallbackUrl;
+  const shareTargetUrl = safeShareLinks.shareUrl || copyUrl;
+  const cleanExcerpt = stripHtmlToText(excerpt, 180);
+  const formattedShareText = safeShareLinks.shareText || (cleanExcerpt ? `${title}\n\n${cleanExcerpt}` : title);
+  const copyPostText = safeShareLinks.copyShareText || `${formattedShareText}\n\n${copyUrl}`;
 
   const handleShareClick = (platform) => {
     if (onShare) {
@@ -32,11 +46,37 @@ const ShareExportPanel = ({
 
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(copyUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error('Failed to copy:', err);
+    }
+  };
+
+  const copyFormattedShare = async () => {
+    try {
+      await navigator.clipboard.writeText(copyPostText);
+      setCopiedPost(true);
+      setTimeout(() => setCopiedPost(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy share post:', err);
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (typeof navigator === 'undefined' || !navigator.share) return;
+    try {
+      await navigator.share({
+        title,
+        text: cleanExcerpt || title,
+        url: copyUrl,
+      });
+      handleShareClick('NATIVE');
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        console.error('Native share failed:', err);
+      }
     }
   };
 
@@ -53,19 +93,16 @@ const ShareExportPanel = ({
     }
   };
 
-  // Generate fallback share links if not provided
-  const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
-  const encodedUrl = encodeURIComponent(currentUrl);
-  const encodedTitle = encodeURIComponent(title);
+  const encodedTargetUrl = encodeURIComponent(shareTargetUrl);
+  const encodedShareText = encodeURIComponent(formattedShareText);
+  const encodedWhatsApp = encodeURIComponent(`${formattedShareText}\n\n${shareTargetUrl}`);
 
-  const safeShareLinks = shareLinks || {};
-  
   const socialLinks = {
-    facebook: safeShareLinks.facebook || `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedTitle}`,
-    twitter: safeShareLinks.twitter || `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`,
-    linkedin: safeShareLinks.linkedin || `https://www.linkedin.com/shareArticle?mini=true&url=${encodedUrl}&title=${encodedTitle}`,
-    whatsapp: safeShareLinks.whatsapp || `https://api.whatsapp.com/send?text=${encodedTitle}%20${encodedUrl}`,
-    telegram: safeShareLinks.telegram || `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`,
+    facebook: safeShareLinks.facebook || `https://www.facebook.com/sharer/sharer.php?u=${encodedTargetUrl}&quote=${encodedShareText}`,
+    twitter: safeShareLinks.twitter || `https://twitter.com/intent/tweet?url=${encodedTargetUrl}&text=${encodedShareText}`,
+    linkedin: safeShareLinks.linkedin || `https://www.linkedin.com/sharing/share-offsite/?url=${encodedTargetUrl}`,
+    whatsapp: safeShareLinks.whatsapp || `https://api.whatsapp.com/send?text=${encodedWhatsApp}`,
+    telegram: safeShareLinks.telegram || `https://t.me/share/url?url=${encodedTargetUrl}&text=${encodedShareText}`,
   };
 
   if (compact) {
@@ -90,21 +127,21 @@ const ShareExportPanel = ({
           rel="noopener noreferrer"
           onClick={() => handleShareClick('TWITTER')}
           className="min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] inline-flex items-center justify-center text-neutral-600 hover:text-sky-500 hover:bg-sky-50 rounded-lg transition-colors"
-          title="Share on Twitter"
-          aria-label="Share on Twitter"
+          title="Share on X (Twitter)"
+          aria-label="Share on X (Twitter)"
         >
           <Twitter className="w-4 h-4" />
         </a>
         <a 
-          href={socialLinks.linkedin} 
+          href={socialLinks.telegram} 
           target="_blank" 
           rel="noopener noreferrer"
-          onClick={() => handleShareClick('LINKEDIN')}
-          className="min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] inline-flex items-center justify-center text-neutral-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors"
-          title="Share on LinkedIn"
-          aria-label="Share on LinkedIn"
+          onClick={() => handleShareClick('TELEGRAM')}
+          className="min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] inline-flex items-center justify-center text-neutral-600 hover:text-sky-600 hover:bg-sky-50 rounded-lg transition-colors"
+          title="Share on Telegram"
+          aria-label="Share on Telegram"
         >
-          <Linkedin className="w-4 h-4" />
+          <Send className="w-4 h-4" />
         </a>
         <a 
           href={socialLinks.whatsapp} 
@@ -116,6 +153,17 @@ const ShareExportPanel = ({
           aria-label="Share on WhatsApp"
         >
           <MessageCircle className="w-4 h-4" />
+        </a>
+        <a 
+          href={socialLinks.linkedin} 
+          target="_blank" 
+          rel="noopener noreferrer"
+          onClick={() => handleShareClick('LINKEDIN')}
+          className="min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] inline-flex items-center justify-center text-neutral-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors"
+          title="Share on LinkedIn"
+          aria-label="Share on LinkedIn"
+        >
+          <Linkedin className="w-4 h-4" />
         </a>
         <button 
           type="button"
@@ -139,13 +187,13 @@ const ShareExportPanel = ({
       </h3>
       
       {/* Share Buttons */}
-      <div className="grid grid-cols-5 gap-2 mb-4">
+      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-3">
         <a 
           href={socialLinks.facebook} 
           target="_blank" 
           rel="noopener noreferrer"
           onClick={() => handleShareClick('FACEBOOK')}
-          className="flex flex-col items-center justify-center min-h-[44px] p-2.5 sm:p-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          className="flex flex-col items-center justify-center min-h-[44px] p-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           title="Facebook"
           aria-label="Share on Facebook"
         >
@@ -156,46 +204,80 @@ const ShareExportPanel = ({
           target="_blank" 
           rel="noopener noreferrer"
           onClick={() => handleShareClick('TWITTER')}
-          className="flex flex-col items-center justify-center min-h-[44px] p-2.5 sm:p-3 bg-sky-500 text-white rounded-lg hover:bg-sky-600 transition-colors"
-          title="Twitter"
-          aria-label="Share on Twitter"
+          className="flex flex-col items-center justify-center min-h-[44px] p-2.5 bg-sky-500 text-white rounded-lg hover:bg-sky-600 transition-colors"
+          title="X (Twitter)"
+          aria-label="Share on X (Twitter)"
         >
           <Twitter className="w-5 h-5" />
         </a>
         <a 
-          href={socialLinks.linkedin} 
+          href={socialLinks.telegram} 
           target="_blank" 
           rel="noopener noreferrer"
-          onClick={() => handleShareClick('LINKEDIN')}
-          className="flex flex-col items-center justify-center min-h-[44px] p-2.5 sm:p-3 bg-blue-700 text-white rounded-lg hover:bg-blue-800 transition-colors"
-          title="LinkedIn"
-          aria-label="Share on LinkedIn"
+          onClick={() => handleShareClick('TELEGRAM')}
+          className="flex flex-col items-center justify-center min-h-[44px] p-2.5 bg-sky-600 text-white rounded-lg hover:bg-sky-700 transition-colors"
+          title="Telegram"
+          aria-label="Share on Telegram"
         >
-          <Linkedin className="w-5 h-5" />
+          <Send className="w-5 h-5" />
         </a>
         <a 
           href={socialLinks.whatsapp} 
           target="_blank" 
           rel="noopener noreferrer"
           onClick={() => handleShareClick('WHATSAPP')}
-          className="flex flex-col items-center justify-center min-h-[44px] p-2.5 sm:p-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+          className="flex flex-col items-center justify-center min-h-[44px] p-2.5 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
           title="WhatsApp"
           aria-label="Share on WhatsApp"
         >
           <MessageCircle className="w-5 h-5" />
         </a>
+        <a 
+          href={socialLinks.linkedin} 
+          target="_blank" 
+          rel="noopener noreferrer"
+          onClick={() => handleShareClick('LINKEDIN')}
+          className="flex flex-col items-center justify-center min-h-[44px] p-2.5 bg-blue-700 text-white rounded-lg hover:bg-blue-800 transition-colors"
+          title="LinkedIn"
+          aria-label="Share on LinkedIn"
+        >
+          <Linkedin className="w-5 h-5" />
+        </a>
         <button 
           type="button"
           onClick={copyLink}
-          className={`flex flex-col items-center justify-center min-h-[44px] p-2.5 sm:p-3 rounded-lg transition-colors ${
+          className={`flex flex-col items-center justify-center min-h-[44px] p-2.5 rounded-lg transition-colors ${
             copied 
               ? 'bg-green-500 text-white' 
               : 'bg-neutral-200 text-neutral-700 hover:bg-neutral-300'
           }`}
-          title={copied ? 'Copied!' : 'Copy link'}
+          title={copied ? 'Copied link!' : 'Copy link'}
+          aria-label={copied ? 'Copied link' : 'Copy link'}
         >
           {copied ? <Check className="w-5 h-5" /> : <LinkIcon className="w-5 h-5" />}
         </button>
+      </div>
+
+      {/* Formatted Copy Share & Native Share */}
+      <div className="flex flex-col gap-2 mb-4">
+        <button
+          type="button"
+          onClick={copyFormattedShare}
+          className="w-full min-h-[44px] px-3 py-2 text-sm font-medium rounded-lg border border-neutral-200 text-neutral-700 hover:bg-neutral-50 transition-colors flex items-center justify-center gap-2"
+        >
+          {copiedPost ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
+          {copiedPost ? 'Copied Headline, Excerpt & Link!' : 'Copy Post Text & Link'}
+        </button>
+        {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
+          <button
+            type="button"
+            onClick={handleNativeShare}
+            className="w-full min-h-[44px] px-3 py-2 text-sm font-medium rounded-lg bg-blue-50 text-blue-900 hover:bg-blue-100 transition-colors flex items-center justify-center gap-2"
+          >
+            <Share2 className="w-4 h-4" />
+            Share via Device
+          </button>
+        )}
       </div>
 
       {/* Export Buttons */}

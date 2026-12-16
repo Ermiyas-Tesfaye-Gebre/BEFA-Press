@@ -27,8 +27,11 @@ public class ShareController {
     private final NewsRepository newsRepository;
     private final OpinionRepository opinionRepository;
 
-    @Value("${app.base-url:https://befapress.com}")
+    @Value("${app.base-url:https://befapress-api.onrender.com}")
     private String baseUrl;
+
+    @Value("${app.frontend-url:https://befapress.onrender.com}")
+    private String frontendUrl;
 
     @GetMapping("/news/{id}")
     @Operation(summary = "Get sharing URLs for a news article")
@@ -36,11 +39,8 @@ public class ShareController {
         News news = newsRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("News", "id", id));
 
-        String articleUrl = baseUrl + "/news/" + news.getSlug();
-        String title = news.getTitle();
-        String excerpt = news.getExcerpt() != null ? news.getExcerpt() : "";
-
-        return ResponseEntity.ok(buildShareLinks(articleUrl, title, excerpt));
+        String slug = news.getSlug() != null && !news.getSlug().isBlank() ? news.getSlug() : String.valueOf(news.getId());
+        return ResponseEntity.ok(buildShareLinks("news", slug, news.getTitle(), news.getExcerpt()));
     }
 
     @GetMapping("/opinion/{id}")
@@ -49,11 +49,8 @@ public class ShareController {
         Opinion opinion = opinionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Opinion", "id", id));
 
-        String articleUrl = baseUrl + "/opinion/" + opinion.getSlug();
-        String title = opinion.getTitle();
-        String excerpt = opinion.getExcerpt() != null ? opinion.getExcerpt() : "";
-
-        return ResponseEntity.ok(buildShareLinks(articleUrl, title, excerpt));
+        String slug = opinion.getSlug() != null && !opinion.getSlug().isBlank() ? opinion.getSlug() : String.valueOf(opinion.getId());
+        return ResponseEntity.ok(buildShareLinks("opinions", slug, opinion.getTitle(), opinion.getExcerpt()));
     }
 
     @PostMapping("/news/{id}/track")
@@ -66,34 +63,54 @@ public class ShareController {
         return ResponseEntity.ok(MessageResponse.success("Share tracked for platform: " + platform));
     }
 
-    private Map<String, String> buildShareLinks(String url, String title, String excerpt) {
+    private Map<String, String> buildShareLinks(String section, String slug, String rawTitle, String rawExcerpt) {
         Map<String, String> links = new HashMap<>();
 
-        String encodedUrl = URLEncoder.encode(url, StandardCharsets.UTF_8);
-        String encodedTitle = URLEncoder.encode(title, StandardCharsets.UTF_8);
-        String encodedExcerpt = URLEncoder.encode(excerpt, StandardCharsets.UTF_8);
+        String cleanFrontend = frontendUrl.replaceAll("/+$", "");
+        String cleanBase = baseUrl.replaceAll("/+$", "");
+        String canonicalUrl = cleanFrontend + "/" + section + "/" + slug;
+        String shareUrl = cleanBase + "/share/" + section + "/" + slug;
 
-        // Facebook
-        links.put("facebook", "https://www.facebook.com/sharer/sharer.php?u=" + encodedUrl);
+        String title = rawTitle != null ? rawTitle.trim() : "";
+        String cleanExcerpt = rawExcerpt != null
+                ? rawExcerpt.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim()
+                : "";
+        if (cleanExcerpt.length() > 180) {
+            cleanExcerpt = cleanExcerpt.substring(0, 179).trim() + "…";
+        }
+        String shareText = cleanExcerpt.isEmpty() ? title : title + "\n\n" + cleanExcerpt;
+        String copyShareText = shareText.isEmpty() ? canonicalUrl : shareText + "\n\n" + canonicalUrl;
+
+        String encodedShareUrl = URLEncoder.encode(shareUrl, StandardCharsets.UTF_8);
+        String encodedCanonicalUrl = URLEncoder.encode(canonicalUrl, StandardCharsets.UTF_8);
+        String encodedTitle = URLEncoder.encode(title, StandardCharsets.UTF_8);
+        String encodedExcerpt = URLEncoder.encode(cleanExcerpt, StandardCharsets.UTF_8);
+        String encodedShareText = URLEncoder.encode(shareText, StandardCharsets.UTF_8);
+        String encodedWhatsAppText = URLEncoder.encode(shareText + "\n\n" + shareUrl, StandardCharsets.UTF_8);
+
+        // Facebook (quotes & crawler SSR url)
+        links.put("facebook", "https://www.facebook.com/sharer/sharer.php?u=" + encodedShareUrl + "&quote=" + encodedShareText);
 
         // Twitter/X
-        links.put("twitter", "https://twitter.com/intent/tweet?url=" + encodedUrl + "&text=" + encodedTitle);
+        links.put("twitter", "https://twitter.com/intent/tweet?url=" + encodedShareUrl + "&text=" + encodedShareText);
 
         // LinkedIn
-        links.put("linkedin", "https://www.linkedin.com/shareArticle?mini=true&url=" + encodedUrl + "&title="
-                + encodedTitle + "&summary=" + encodedExcerpt);
+        links.put("linkedin", "https://www.linkedin.com/sharing/share-offsite/?url=" + encodedShareUrl);
 
         // WhatsApp
-        links.put("whatsapp", "https://api.whatsapp.com/send?text=" + encodedTitle + "%20" + encodedUrl);
+        links.put("whatsapp", "https://api.whatsapp.com/send?text=" + encodedWhatsAppText);
 
         // Telegram
-        links.put("telegram", "https://t.me/share/url?url=" + encodedUrl + "&text=" + encodedTitle);
+        links.put("telegram", "https://t.me/share/url?url=" + encodedShareUrl + "&text=" + encodedShareText);
 
         // Email
-        links.put("email", "mailto:?subject=" + encodedTitle + "&body=" + encodedExcerpt + "%0A%0A" + encodedUrl);
+        links.put("email", "mailto:?subject=" + encodedTitle + "&body=" + encodedExcerpt + "%0A%0A" + encodedCanonicalUrl);
 
-        // Copy link
-        links.put("copyLink", url);
+        // Direct canonical link and formatted copy text
+        links.put("copyLink", canonicalUrl);
+        links.put("shareUrl", shareUrl);
+        links.put("shareText", shareText);
+        links.put("copyShareText", copyShareText);
 
         return links;
     }

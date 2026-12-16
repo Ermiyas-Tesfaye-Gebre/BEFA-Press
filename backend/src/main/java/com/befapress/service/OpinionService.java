@@ -29,6 +29,7 @@ public class OpinionService {
     private final EmailService emailService;
     private final com.befapress.service.social.SocialShareService socialShareService;
     private final ActivityLogService activityLogService;
+    private final RenderDeployHookService renderDeployHookService;
 
     public PageResponse<OpinionResponse> getAllPublishedOpinions(int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "publishedAt"));
@@ -37,10 +38,11 @@ public class OpinionService {
     }
 
     public OpinionResponse getOpinionBySlug(String slug) {
-        Opinion opinion = opinionRepository.findBySlug(slug)
-                .orElseThrow(() -> new ResourceNotFoundException("Opinion", "slug", slug));
-
-        if (!"PUBLISHED".equals(opinion.getStatus()) || opinion.isDeleted()) {
+        Opinion opinion = opinionRepository.findBySlug(slug).orElse(null);
+        if (opinion == null && slug != null && slug.matches("\\d+")) {
+            opinion = opinionRepository.findById(Long.parseLong(slug)).orElse(null);
+        }
+        if (opinion == null || !"PUBLISHED".equals(opinion.getStatus()) || opinion.isDeleted()) {
             throw new ResourceNotFoundException("Opinion", "slug", slug);
         }
 
@@ -265,6 +267,7 @@ public class OpinionService {
 
         // Trigger social media sharing
         socialShareService.shareOpinion(opinion);
+        renderDeployHookService.triggerFrontendRebuild();
 
         return mapToOpinionResponse(opinion);
     }
