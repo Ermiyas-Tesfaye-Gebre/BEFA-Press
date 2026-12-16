@@ -287,11 +287,18 @@ public class NewsService {
 
     // Helper methods
     private String generateSlug(String title) {
-        return title.toLowerCase()
+        if (title == null) {
+            return "news-" + System.currentTimeMillis();
+        }
+        String base = title.toLowerCase()
                 .replaceAll("[^a-z0-9\\s-]", "")
                 .replaceAll("\\s+", "-")
                 .replaceAll("-+", "-")
                 .replaceAll("^-|-$", "");
+        if (base.isEmpty()) {
+            return "news-" + System.currentTimeMillis();
+        }
+        return base;
     }
 
     private PageResponse<NewsListResponse> mapToPageResponse(Page<News> newsPage) {

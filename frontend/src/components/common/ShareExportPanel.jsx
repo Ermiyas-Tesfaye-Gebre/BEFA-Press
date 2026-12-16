@@ -24,6 +24,9 @@ const ShareExportPanel = ({
   title = 'Share this article',
   excerpt = '',
   url = '',
+  entityType = 'news',
+  entityId = null,
+  slug = '',
   compact = false 
 }) => {
   const [copied, setCopied] = useState(false);
@@ -31,9 +34,16 @@ const ShareExportPanel = ({
   const [exporting, setExporting] = useState(null);
 
   const safeShareLinks = shareLinks || {};
-  const fallbackUrl = url || (typeof window !== 'undefined' ? window.location.href : '');
-  const copyUrl = safeShareLinks.copyLink || fallbackUrl;
-  const shareTargetUrl = safeShareLinks.shareUrl || copyUrl;
+  const rawApiBase = import.meta.env.VITE_API_BASE_URL || '';
+  const apiOrigin = rawApiBase
+    ? rawApiBase.replace(/\/+$/, '').replace(/\/api\/v1$/, '')
+    : (typeof window !== 'undefined' ? window.location.origin : 'https://befapress-api.onrender.com');
+  const routeKey = slug || (entityId !== null && entityId !== undefined ? String(entityId) : '');
+  const fallbackShareUrl = routeKey
+    ? `${apiOrigin}/share/${entityType}/${encodeURIComponent(routeKey)}`
+    : (url || (typeof window !== 'undefined' ? window.location.href : ''));
+  const shareTargetUrl = safeShareLinks.shareUrl || safeShareLinks.copyLink || fallbackShareUrl;
+  const copyUrl = safeShareLinks.copyLink || shareTargetUrl;
   const cleanExcerpt = stripHtmlToText(excerpt, 180);
   const formattedShareText = safeShareLinks.shareText || (cleanExcerpt ? `${title}\n\n${cleanExcerpt}` : title);
   const copyPostText = safeShareLinks.copyShareText || `${formattedShareText}\n\n${copyUrl}`;
@@ -70,7 +80,7 @@ const ShareExportPanel = ({
       await navigator.share({
         title,
         text: cleanExcerpt || title,
-        url: copyUrl,
+        url: shareTargetUrl,
       });
       handleShareClick('NATIVE');
     } catch (err) {

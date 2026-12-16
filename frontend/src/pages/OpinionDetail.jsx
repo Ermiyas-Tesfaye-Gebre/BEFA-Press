@@ -287,6 +287,9 @@ const OpinionDetail = () => {
                   title={opinion.title}
                   excerpt={opinion.excerpt}
                   url={`${window.location.origin}/opinions/${opinion.slug || slug || id}`}
+                  entityType="opinions"
+                  entityId={opinion.id}
+                  slug={opinion.slug || slug || id}
                   onShare={handleShare}
                   compact
                 />
@@ -357,6 +360,9 @@ const OpinionDetail = () => {
               title={opinion.title}
               excerpt={opinion.excerpt}
               url={`${window.location.origin}/opinions/${opinion.slug || slug || id}`}
+              entityType="opinions"
+              entityId={opinion.id}
+              slug={opinion.slug || slug || id}
             />
 
             {/* Sidebar Ads */}

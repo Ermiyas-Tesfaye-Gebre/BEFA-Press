@@ -79,14 +79,13 @@ public class ShareController {
             cleanExcerpt = cleanExcerpt.substring(0, 179).trim() + "…";
         }
         String shareText = cleanExcerpt.isEmpty() ? title : title + "\n\n" + cleanExcerpt;
-        String copyShareText = shareText.isEmpty() ? canonicalUrl : shareText + "\n\n" + canonicalUrl;
+        String copyShareText = shareText.isEmpty() ? shareUrl : shareText + "\n\n" + shareUrl;
 
         String encodedShareUrl = URLEncoder.encode(shareUrl, StandardCharsets.UTF_8);
-        String encodedCanonicalUrl = URLEncoder.encode(canonicalUrl, StandardCharsets.UTF_8);
         String encodedTitle = URLEncoder.encode(title, StandardCharsets.UTF_8);
         String encodedExcerpt = URLEncoder.encode(cleanExcerpt, StandardCharsets.UTF_8);
         String encodedShareText = URLEncoder.encode(shareText, StandardCharsets.UTF_8);
-        String encodedWhatsAppText = URLEncoder.encode(shareText + "\n\n" + shareUrl, StandardCharsets.UTF_8);
+        String encodedWhatsAppText = URLEncoder.encode(copyShareText, StandardCharsets.UTF_8);
 
         // Facebook (quotes & crawler SSR url)
         links.put("facebook", "https://www.facebook.com/sharer/sharer.php?u=" + encodedShareUrl + "&quote=" + encodedShareText);
@@ -104,10 +103,11 @@ public class ShareController {
         links.put("telegram", "https://t.me/share/url?url=" + encodedShareUrl + "&text=" + encodedShareText);
 
         // Email
-        links.put("email", "mailto:?subject=" + encodedTitle + "&body=" + encodedExcerpt + "%0A%0A" + encodedCanonicalUrl);
+        links.put("email", "mailto:?subject=" + encodedTitle + "&body=" + encodedExcerpt + "%0A%0A" + encodedShareUrl);
 
-        // Direct canonical link and formatted copy text
-        links.put("copyLink", canonicalUrl);
+        // Always share the SSR-enabled article share URL so Facebook/social previews pull live article metadata
+        links.put("copyLink", shareUrl);
+        links.put("canonicalUrl", canonicalUrl);
         links.put("shareUrl", shareUrl);
         links.put("shareText", shareText);
         links.put("copyShareText", copyShareText);

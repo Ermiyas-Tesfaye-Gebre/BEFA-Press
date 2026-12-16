@@ -26,6 +26,8 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Serves server-side rendered Open Graph and Twitter Card HTML metadata
@@ -38,6 +40,7 @@ import java.util.concurrent.TimeUnit;
 public class ShareMetaController {
 
     private static final int MAX_DESCRIPTION_LENGTH = 200;
+    private static final Pattern IMG_SRC_PATTERN = Pattern.compile("<img[^>]+src=[\"']([^\"']+)[\"']", Pattern.CASE_INSENSITIVE);
     private static final List<String> CRAWLER_USER_AGENTS = List.of(
             "facebookexternalhit",
             "facebot",
@@ -163,13 +166,13 @@ public class ShareMetaController {
 
         String title = StringUtils.hasText(rawTitle) ? rawTitle.trim() : "BEFA Press";
         String description = resolveDescription(rawExcerpt, rawContent);
-        String imageUrl = resolvePublicImageUrl(rawCoverImage, cleanBase, cleanFrontend);
+        String imageUrl = resolvePublicImageUrl(rawCoverImage, rawContent, cleanBase);
         String authorName = StringUtils.hasText(rawAuthorName) ? rawAuthorName.trim() : "BEFA Press";
 
         String escTitle = escapeHtml(title);
         String escFullTitle = escapeHtml(title + " | BEFA Press");
         String escDesc = escapeHtml(description);
-        String escImage = escapeHtml(imageUrl);
+        String escImage = StringUtils.hasText(imageUrl) ? escapeHtml(imageUrl) : "";
         String escShareUrl = escapeHtml(shareUrl);
         String escCanonicalUrl = escapeHtml(canonicalUrl);
         String escAuthor = escapeHtml(authorName);
@@ -188,10 +191,13 @@ public class ShareMetaController {
                 .append("  <meta property=\"og:site_name\" content=\"BEFA Press\" />\n")
                 .append("  <meta property=\"og:url\" content=\"").append(escShareUrl).append("\" />\n")
                 .append("  <meta property=\"og:title\" content=\"").append(escTitle).append("\" />\n")
-                .append("  <meta property=\"og:description\" content=\"").append(escDesc).append("\" />\n")
-                .append("  <meta property=\"og:image\" content=\"").append(escImage).append("\" />\n")
-                .append("  <meta property=\"og:image:secure_url\" content=\"").append(escImage).append("\" />\n")
-                .append("  <meta property=\"og:image:alt\" content=\"").append(escTitle).append("\" />\n");
+                .append("  <meta property=\"og:description\" content=\"").append(escDesc).append("\" />\n");
+
+        if (StringUtils.hasText(escImage)) {
+            html.append("  <meta property=\"og:image\" content=\"").append(escImage).append("\" />\n")
+                    .append("  <meta property=\"og:image:secure_url\" content=\"").append(escImage).append("\" />\n")
+                    .append("  <meta property=\"og:image:alt\" content=\"").append(escTitle).append("\" />\n");
+        }
 
         if (StringUtils.hasText(publishedIso)) {
             html.append("  <meta property=\"article:published_time\" content=\"")
@@ -199,12 +205,18 @@ public class ShareMetaController {
                     .append("\" />\n");
         }
 
-        html.append("  <meta name=\"twitter:card\" content=\"summary_large_image\" />\n")
+        html.append("  <meta name=\"twitter:card\" content=\"")
+                .append(StringUtils.hasText(escImage) ? "summary_large_image" : "summary")
+                .append("\" />\n")
                 .append("  <meta name=\"twitter:url\" content=\"").append(escShareUrl).append("\" />\n")
                 .append("  <meta name=\"twitter:title\" content=\"").append(escTitle).append("\" />\n")
-                .append("  <meta name=\"twitter:description\" content=\"").append(escDesc).append("\" />\n")
-                .append("  <meta name=\"twitter:image\" content=\"").append(escImage).append("\" />\n")
-                .append("</head>\n")
+                .append("  <meta name=\"twitter:description\" content=\"").append(escDesc).append("\" />\n");
+
+        if (StringUtils.hasText(escImage)) {
+            html.append("  <meta name=\"twitter:image\" content=\"").append(escImage).append("\" />\n");
+        }
+
+        html.append("</head>\n")
                 .append("<body>\n")
                 .append("  <main style=\"font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem\">\n")
                 .append("    <h1>").append(escTitle).append("</h1>\n")
@@ -249,20 +261,41 @@ public class ShareMetaController {
         return plain.substring(0, MAX_DESCRIPTION_LENGTH - 1).trim() + "…";
     }
 
-    private String resolvePublicImageUrl(String coverImage, String cleanBase, String cleanFrontend) {
-        if (StringUtils.hasText(coverImage)) {
-            String trimmed = coverImage.trim();
-            if (trimmed.startsWith("https://")) {
-                return trimmed;
-            }
-            if (trimmed.startsWith("http://") && !trimmed.contains("localhost") && !trimmed.contains("127.0.0.1")) {
-                return "https://" + trimmed.substring("http://".length());
-            }
-            if (trimmed.startsWith("/")) {
-                return cleanBase + trimmed;
+    private String resolvePublicImageUrl(String coverImage, String rawContent, String cleanBase) {
+        String normalized = normalizeImageUrl(coverImage, cleanBase);
+        if (StringUtils.hasText(normalized)) {
+            return normalized;
+        }
+        if (StringUtils.hasText(rawContent)) {
+            Matcher matcher = IMG_SRC_PATTERN.matcher(rawContent);
+            while (matcher.find()) {
+                String candidate = normalizeImageUrl(matcher.group(1), cleanBase);
+                if (StringUtils.hasText(candidate)) {
+                    return candidate;
+                }
             }
         }
-        return cleanFrontend + "/brand/og-brand-card.png";
+        return null;
+    }
+
+    private String normalizeImageUrl(String rawUrl, String cleanBase) {
+        if (!StringUtils.hasText(rawUrl)) {
+            return null;
+        }
+        String trimmed = rawUrl.trim();
+        if (trimmed.startsWith("data:") || trimmed.contains("og-brand-card.png")) {
+            return null;
+        }
+        if (trimmed.startsWith("https://")) {
+            return trimmed;
+        }
+        if (trimmed.startsWith("http://") && !trimmed.contains("localhost") && !trimmed.contains("127.0.0.1")) {
+            return "https://" + trimmed.substring("http://".length());
+        }
+        if (trimmed.startsWith("/")) {
+            return cleanBase + trimmed;
+        }
+        return null;
     }
 
     private String stripTrailingSlashes(String value) {

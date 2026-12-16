@@ -394,6 +394,9 @@ const NewsDetail = () => {
                     title={news.title}
                     excerpt={news.excerpt}
                     url={`${window.location.origin}/news/${news.slug || slug}`}
+                    entityType="news"
+                    entityId={news.id}
+                    slug={news.slug || slug}
                     compact
                   />
                 </div>
@@ -472,6 +475,9 @@ const NewsDetail = () => {
               title={news.title}
               excerpt={news.excerpt}
               url={`${window.location.origin}/news/${news.slug || slug}`}
+              entityType="news"
+              entityId={news.id}
+              slug={news.slug || slug}
             />
 
             {/* Related News */}

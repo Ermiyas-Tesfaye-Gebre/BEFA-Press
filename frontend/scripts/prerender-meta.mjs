@@ -31,18 +31,28 @@ const cleanText = (raw, maxLen = 200) => {
   return `${stripped.slice(0, maxLen - 1).trim()}…`;
 };
 
-const resolveImageUrl = (coverImage) => {
-  if (!coverImage || typeof coverImage !== 'string') return DEFAULT_IMAGE;
-  const trimmed = coverImage.trim();
-  if (!trimmed) return DEFAULT_IMAGE;
-  if (trimmed.startsWith('https://')) return trimmed;
-  if (trimmed.startsWith('http://') && !trimmed.includes('localhost') && !trimmed.includes('127.0.0.1')) {
-    return `https://${trimmed.slice('http://'.length)}`;
+const resolveImageUrl = (coverImage, content) => {
+  const normalize = (raw) => {
+    if (!raw || typeof raw !== 'string') return '';
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.startsWith('data:') || trimmed.includes('og-brand-card.png')) return '';
+    if (trimmed.startsWith('https://')) return trimmed;
+    if (trimmed.startsWith('http://') && !trimmed.includes('localhost') && !trimmed.includes('127.0.0.1')) {
+      return `https://${trimmed.slice('http://'.length)}`;
+    }
+    if (trimmed.startsWith('/')) {
+      return `${BACKEND_ORIGIN}${trimmed}`;
+    }
+    return '';
+  };
+
+  const direct = normalize(coverImage);
+  if (direct) return direct;
+  if (content && typeof content === 'string') {
+    const match = content.match(/<img[^>]+src=["']([^"']+)["']/i);
+    if (match?.[1]) return normalize(match[1]);
   }
-  if (trimmed.startsWith('/')) {
-    return `${BACKEND_ORIGIN}${trimmed}`;
-  }
-  return DEFAULT_IMAGE;
+  return '';
 };
 
 async function fetchJsonSafe(endpoint) {
@@ -59,11 +69,14 @@ async function fetchJsonSafe(endpoint) {
 }
 
 function replaceMetaTag(html, attrName, attrValue, newContent) {
-  const escapedContent = escapeHtml(newContent);
   const pattern = new RegExp(
     `<meta\\s+[^>]*${attrName}=["']${attrValue}["'][^>]*>`,
     'i'
   );
+  if (!newContent) {
+    return html.replace(pattern, '');
+  }
+  const escapedContent = escapeHtml(newContent);
   const tag = `<meta ${attrName}="${attrValue}" content="${escapedContent}" />`;
   if (pattern.test(html)) {
     return html.replace(pattern, tag);
@@ -71,10 +84,10 @@ function replaceMetaTag(html, attrName, attrValue, newContent) {
   return html.replace('</head>', `    ${tag}\n  </head>`);
 }
 
-function injectArticleMeta(templateHtml, { title, description, imageUrl, canonicalUrl, publishedAt, authorName }) {
+function injectArticleMeta(templateHtml, { title, description, content, imageUrl, canonicalUrl, publishedAt, authorName }) {
   const cleanTitle = title?.trim() || 'BEFA Press';
-  const cleanDesc = cleanText(description) || 'Read full coverage and analysis on BEFA Press.';
-  const safeImage = resolveImageUrl(imageUrl);
+  const cleanDesc = cleanText(description || content) || cleanTitle;
+  const safeImage = resolveImageUrl(imageUrl, content);
 
   let html = templateHtml.replace(
     /<title>[\s\S]*?<\/title>/i,
@@ -90,9 +103,9 @@ function injectArticleMeta(templateHtml, { title, description, imageUrl, canonic
   html = replaceMetaTag(html, 'property', 'og:description', cleanDesc);
   html = replaceMetaTag(html, 'property', 'og:image', safeImage);
   html = replaceMetaTag(html, 'property', 'og:image:secure_url', safeImage);
-  html = replaceMetaTag(html, 'property', 'og:image:alt', cleanTitle);
+  html = replaceMetaTag(html, 'property', 'og:image:alt', safeImage ? cleanTitle : '');
 
-  html = replaceMetaTag(html, 'name', 'twitter:card', 'summary_large_image');
+  html = replaceMetaTag(html, 'name', 'twitter:card', safeImage ? 'summary_large_image' : 'summary');
   html = replaceMetaTag(html, 'name', 'twitter:url', canonicalUrl);
   html = replaceMetaTag(html, 'name', 'twitter:title', cleanTitle);
   html = replaceMetaTag(html, 'name', 'twitter:description', cleanDesc);
@@ -139,7 +152,8 @@ async function prerenderArticleMeta() {
     const canonicalUrl = `${SITE_URL}/news/${slug}`;
     const html = injectArticleMeta(templateHtml, {
       title: item.title,
-      description: item.excerpt || item.content,
+      description: item.excerpt,
+      content: item.content,
       imageUrl: item.coverImage,
       canonicalUrl,
       publishedAt: item.publishedAt,
@@ -159,7 +173,8 @@ async function prerenderArticleMeta() {
     const canonicalUrl = `${SITE_URL}/opinions/${slug}`;
     const html = injectArticleMeta(templateHtml, {
       title: item.title,
-      description: item.excerpt || item.content,
+      description: item.excerpt,
+      content: item.content,
       imageUrl: item.coverImage,
       canonicalUrl,
       publishedAt: item.publishedAt,

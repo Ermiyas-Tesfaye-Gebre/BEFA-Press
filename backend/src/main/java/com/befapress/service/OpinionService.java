@@ -330,11 +330,18 @@ public class OpinionService {
 
     // Helper methods
     private String generateSlug(String title) {
-        return title.toLowerCase()
+        if (title == null) {
+            return "opinion-" + System.currentTimeMillis();
+        }
+        String base = title.toLowerCase()
                 .replaceAll("[^a-z0-9\\s-]", "")
                 .replaceAll("\\s+", "-")
                 .replaceAll("-+", "-")
                 .replaceAll("^-|-$", "");
+        if (base.isEmpty()) {
+            return "opinion-" + System.currentTimeMillis();
+        }
+        return base;
     }
 
     private PageResponse<OpinionResponse> mapToPageResponse(Page<Opinion> opinionPage) {

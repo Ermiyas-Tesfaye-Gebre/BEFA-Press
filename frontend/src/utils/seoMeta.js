@@ -17,6 +17,12 @@ const upsertMeta = (attrName, attrValue, content) => {
   el.setAttribute('content', content);
 };
 
+const removeMeta = (attrName, attrValue) => {
+  if (typeof document === 'undefined') return;
+  const el = document.head.querySelector(`meta[${attrName}="${attrValue}"]`);
+  if (el) el.remove();
+};
+
 const upsertCanonical = (href) => {
   if (typeof document === 'undefined' || !href) return;
   let el = document.head.querySelector('link[rel="canonical"]');
@@ -39,20 +45,30 @@ export const stripHtmlToText = (raw, maxLength = 200) => {
   return `${cleaned.slice(0, maxLength - 1).trim()}…`;
 };
 
-export const resolvePublicImageUrl = (coverImage) => {
+export const resolvePublicImageUrl = (coverImage, content = '') => {
   const siteOrigin = getSiteOrigin();
-  const defaultImage = `${siteOrigin}/brand/og-brand-card.png`;
-  if (!coverImage || typeof coverImage !== 'string') return defaultImage;
-  const trimmed = coverImage.trim();
-  if (!trimmed) return defaultImage;
-  if (trimmed.startsWith('https://')) return trimmed;
-  if (trimmed.startsWith('http://') && !trimmed.includes('localhost') && !trimmed.includes('127.0.0.1')) {
-    return `https://${trimmed.slice('http://'.length)}`;
+  const apiOrigin = (import.meta.env.VITE_API_BASE_URL || siteOrigin).replace(/\/+$/, '').replace(/\/api\/v1$/, '');
+  const normalize = (raw) => {
+    if (!raw || typeof raw !== 'string') return '';
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.startsWith('data:') || trimmed.includes('og-brand-card.png')) return '';
+    if (trimmed.startsWith('https://')) return trimmed;
+    if (trimmed.startsWith('http://') && !trimmed.includes('localhost') && !trimmed.includes('127.0.0.1')) {
+      return `https://${trimmed.slice('http://'.length)}`;
+    }
+    if (trimmed.startsWith('/')) {
+      return trimmed.startsWith('/uploads/') ? `${apiOrigin}${trimmed}` : `${siteOrigin}${trimmed}`;
+    }
+    return '';
+  };
+
+  const direct = normalize(coverImage);
+  if (direct) return direct;
+  if (content && typeof content === 'string') {
+    const match = content.match(/<img[^>]+src=["']([^"']+)["']/i);
+    if (match?.[1]) return normalize(match[1]);
   }
-  if (trimmed.startsWith('/')) {
-    return `${siteOrigin}${trimmed}`;
-  }
-  return defaultImage;
+  return '';
 };
 
 export const applyArticleSeoMeta = ({
@@ -65,8 +81,8 @@ export const applyArticleSeoMeta = ({
 }) => {
   if (typeof document === 'undefined') return;
   const cleanTitle = title?.trim() || DEFAULT_TITLE;
-  const cleanDesc = stripHtmlToText(description || content) || DEFAULT_DESCRIPTION;
-  const imageUrl = resolvePublicImageUrl(coverImage);
+  const cleanDesc = stripHtmlToText(description || content) || cleanTitle;
+  const imageUrl = resolvePublicImageUrl(coverImage, content);
   const pageUrl = url || window.location.href;
 
   document.title = `${cleanTitle} | ${SITE_NAME}`;
@@ -78,31 +94,42 @@ export const applyArticleSeoMeta = ({
   upsertMeta('property', 'og:url', pageUrl);
   upsertMeta('property', 'og:title', cleanTitle);
   upsertMeta('property', 'og:description', cleanDesc);
-  upsertMeta('property', 'og:image', imageUrl);
-  upsertMeta('property', 'og:image:secure_url', imageUrl);
-  upsertMeta('property', 'og:image:alt', cleanTitle);
 
-  upsertMeta('name', 'twitter:card', 'summary_large_image');
+  if (imageUrl) {
+    upsertMeta('property', 'og:image', imageUrl);
+    upsertMeta('property', 'og:image:secure_url', imageUrl);
+    upsertMeta('property', 'og:image:alt', cleanTitle);
+    upsertMeta('name', 'twitter:card', 'summary_large_image');
+    upsertMeta('name', 'twitter:image', imageUrl);
+  } else {
+    removeMeta('property', 'og:image');
+    removeMeta('property', 'og:image:secure_url');
+    removeMeta('property', 'og:image:alt');
+    upsertMeta('name', 'twitter:card', 'summary');
+    removeMeta('name', 'twitter:image');
+  }
+
   upsertMeta('name', 'twitter:url', pageUrl);
   upsertMeta('name', 'twitter:title', cleanTitle);
   upsertMeta('name', 'twitter:description', cleanDesc);
-  upsertMeta('name', 'twitter:image', imageUrl);
 };
 
 export const resetDefaultSeoMeta = () => {
   if (typeof document === 'undefined') return;
   const origin = getSiteOrigin();
-  const defaultImg = `${origin}/brand/og-brand-card.png`;
 
   document.title = DEFAULT_TITLE;
   upsertMeta('name', 'description', DEFAULT_DESCRIPTION);
   upsertMeta('property', 'og:type', 'website');
   upsertMeta('property', 'og:url', `${origin}/`);
-  upsertMeta('property', 'og:title', DEFAULT_TITLE);
-  upsertMeta('property', 'og:description', 'Your trusted source for Ethiopian news and intellectual opinions.');
-  upsertMeta('property', 'og:image', defaultImg);
+  upsertMeta('property', 'og:title', 'BEFA Press');
+  upsertMeta('property', 'og:description', 'Independent Ethiopian journalism, breaking news, analysis, and opinions.');
+  removeMeta('property', 'og:image');
+  removeMeta('property', 'og:image:secure_url');
+  removeMeta('property', 'og:image:alt');
+  upsertMeta('name', 'twitter:card', 'summary');
   upsertMeta('name', 'twitter:url', `${origin}/`);
-  upsertMeta('name', 'twitter:title', DEFAULT_TITLE);
-  upsertMeta('name', 'twitter:description', 'Your trusted source for Ethiopian news and intellectual opinions.');
-  upsertMeta('name', 'twitter:image', defaultImg);
+  upsertMeta('name', 'twitter:title', 'BEFA Press');
+  upsertMeta('name', 'twitter:description', 'Independent Ethiopian journalism, breaking news, analysis, and opinions.');
+  removeMeta('name', 'twitter:image');
 };
